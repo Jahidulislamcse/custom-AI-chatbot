@@ -45,11 +45,12 @@ class Phase2DashboardAndNotificationsTest extends TestCase
         $this->actingAs($agent)->get('/billing')->assertForbidden();
         $this->actingAs($agent)->get('/admin/tenants')->assertForbidden();
 
-        // Tenant admin can access & update dynamic settings, blocked from superadmin
+        // Tenant admin can access & update dynamic settings, blocked from superadmin & AI engine overrides
         $this->actingAs($owner)->get('/settings')->assertOk();
         $this->actingAs($owner)->post('/settings', [
             'ai_provider' => 'openai',
             'ai_model' => 'gpt-4o-mini',
+            'system_prompt' => 'Be concise and polite.',
             'widget_title' => 'Acme Help',
             'widget_color' => '#22c55e',
             'lead_collection_enabled' => true,
@@ -59,8 +60,8 @@ class Phase2DashboardAndNotificationsTest extends TestCase
 
         $this->assertDatabaseHas('business_settings', [
             'business_id' => $business->id,
-            'ai_provider' => 'openai',
-            'ai_model' => 'gpt-4o-mini',
+            'ai_provider' => 'gemini',
+            'system_prompt' => 'Be concise and polite.',
             'widget_title' => 'Acme Help',
         ]);
 

@@ -1,25 +1,19 @@
 import { useState } from 'react';
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, useForm } from '@inertiajs/react';
 import AppShell from '@/Layouts/AppShell';
 
 const NAV_ITEMS = [
-    { id: 'ai', title: 'General & AI', sub: 'Provider · Model · System Prompt', keywords: 'ai model provider gemini openai prompt api key' },
+    { id: 'ai', title: 'AI Persona & Instructions', sub: 'System Prompt · Tone · Business Rules', keywords: 'ai persona prompt instructions tone' },
     { id: 'widget', title: 'Widget & Appearance', sub: 'Title · Color · Bot Avatar · Quick Replies', keywords: 'widget color title avatar logo quick replies' },
     { id: 'leads', title: 'Lead Capture & Messages', sub: 'Auto-Capture · Welcome · Offline', keywords: 'lead capture welcome fallback offline message pipeline' },
     { id: 'notifications', title: 'Notifications', sub: 'Sound Chime · Email Alerts', keywords: 'notifications sound chime email handover alert' },
-    { id: 'integrations', title: 'Integrations & API', sub: 'Channels · Webhooks · Widget Embed', keywords: 'integrations webhooks meta facebook instagram whatsapp api token widget' },
-    { id: 'team', title: 'Team & Roles', sub: 'Team Members · Agent Access', keywords: 'team agents roles permissions' },
-    { id: 'billing', title: 'Billing & Plan', sub: 'My Plan · Monthly Quota', keywords: 'billing plan subscription quota upgrade' },
 ];
 
-export default function DynamicSettings({ settings, widgetKey, webhookUrl }) {
+export default function DynamicSettings({ settings }) {
     const [tab, setTab] = useState('ai');
     const [search, setSearch] = useState('');
 
     const { data, setData, post, processing, recentlySuccessful, errors } = useForm({
-        ai_provider: settings.ai_provider || 'gemini',
-        ai_model: settings.ai_model || 'gemini-3.5-flash-lite',
-        api_key: '',
         system_prompt: settings.system_prompt || '',
         welcome_message: settings.welcome_message || '',
         fallback_message: settings.fallback_message || '',
@@ -58,7 +52,7 @@ export default function DynamicSettings({ settings, widgetKey, webhookUrl }) {
     const currentItem = NAV_ITEMS.find((n) => n.id === tab) || NAV_ITEMS[0];
 
     return (
-        <AppShell title="Settings" subtitle="Workspace configuration, AI engine, channels, notifications and developer access">
+        <AppShell title="Settings" subtitle="Customize your AI assistant persona, chat widget, lead capture and alerts">
             <Head title="Settings" />
 
             {/* Search Bar */}
@@ -73,7 +67,7 @@ export default function DynamicSettings({ settings, widgetKey, webhookUrl }) {
                         );
                         if (match && e.target.value.trim()) setTab(match.id);
                     }}
-                    placeholder="Search settings — e.g. 'ai model', 'widget', 'notifications', 'webhooks', 'billing'"
+                    placeholder="Search settings — e.g. 'persona', 'widget', 'welcome', 'notifications'"
                     className="input-3d max-w-4xl bg-white"
                 />
             </div>
@@ -121,28 +115,15 @@ export default function DynamicSettings({ settings, widgetKey, webhookUrl }) {
 
                     {tab === 'ai' && (
                         <div className="space-y-4">
-                            <div className="grid sm:grid-cols-2 gap-4">
-                                <div>
-                                    <label className="block text-xs font-bold text-slate-700 mb-1">AI Provider</label>
-                                    <select value={data.ai_provider} onChange={(e) => setData('ai_provider', e.target.value)} className="input-3d">
-                                        <option value="gemini">Google Gemini</option>
-                                        <option value="openai">OpenAI</option>
-                                    </select>
-                                </div>
-                                <div>
-                                    <label className="block text-xs font-bold text-slate-700 mb-1">Model Name</label>
-                                    <input type="text" value={data.ai_model} onChange={(e) => setData('ai_model', e.target.value)} className="input-3d" />
-                                </div>
-                            </div>
-                            <div>
-                                <label className="block text-xs font-bold text-slate-700 mb-1">
-                                    Custom Tenant API Key {settings.has_custom_api_key ? '(Saved — leave blank to keep)' : '(Optional — uses platform key if blank)'}
-                                </label>
-                                <input type="password" value={data.api_key} onChange={(e) => setData('api_key', e.target.value)} placeholder="Paste API key to override" className="input-3d" />
-                            </div>
                             <div>
                                 <label className="block text-xs font-bold text-slate-700 mb-1">System Prompt / AI Persona</label>
-                                <textarea rows={4} value={data.system_prompt} onChange={(e) => setData('system_prompt', e.target.value)} className="input-3d" />
+                                <textarea
+                                    rows={5}
+                                    value={data.system_prompt}
+                                    onChange={(e) => setData('system_prompt', e.target.value)}
+                                    placeholder="Describe your business, tone, language preferences, and how the AI assistant should answer customers."
+                                    className="input-3d"
+                                />
                             </div>
                         </div>
                     )}
@@ -217,55 +198,13 @@ export default function DynamicSettings({ settings, widgetKey, webhookUrl }) {
                         </div>
                     )}
 
-                    {tab === 'integrations' && (
-                        <div className="space-y-3">
-                            <Link href={route('channels.index')} className="p-4 rounded-xl border border-slate-200 hover:border-indigo-400 flex items-center justify-between transition">
-                                <div>
-                                    <div className="text-sm font-extrabold text-slate-900">Omnichannel Connections (Messenger, Instagram &amp; WhatsApp)</div>
-                                    <div className="text-xs text-slate-500">1-Click Meta OAuth and channel token management</div>
-                                </div>
-                                <span className="text-indigo-600 font-bold">→</span>
-                            </Link>
-                            <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-1">
-                                <div className="text-xs font-extrabold text-slate-800">Meta Webhook Endpoint</div>
-                                <code className="text-xs text-indigo-700 break-all">{webhookUrl}</code>
-                            </div>
-                            <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-1">
-                                <div className="text-xs font-extrabold text-slate-800">Website Widget Key</div>
-                                <code className="text-xs text-slate-700 break-all">{widgetKey}</code>
-                            </div>
-                        </div>
-                    )}
-
-                    {tab === 'team' && (
-                        <Link href={route('team.index')} className="p-4 rounded-xl border border-slate-200 hover:border-indigo-400 flex items-center justify-between transition">
-                            <div>
-                                <div className="text-sm font-extrabold text-slate-900">Manage Team &amp; Human Support Agents</div>
-                                <div className="text-xs text-slate-500">Invite agents, manage roles &amp; impersonate for QA</div>
-                            </div>
-                            <span className="text-indigo-600 font-bold">Open Team →</span>
-                        </Link>
-                    )}
-
-                    {tab === 'billing' && (
-                        <Link href={route('billing.index')} className="p-4 rounded-xl border border-slate-200 hover:border-indigo-400 flex items-center justify-between transition">
-                            <div>
-                                <div className="text-sm font-extrabold text-slate-900">Subscription Plan &amp; Monthly Quota</div>
-                                <div className="text-xs text-slate-500">Inspect active plan limits and monthly usage</div>
-                            </div>
-                            <span className="text-indigo-600 font-bold">Open Billing →</span>
-                        </Link>
-                    )}
-
                     {Object.keys(errors).length > 0 && <div className="text-xs font-bold text-rose-600">{Object.values(errors).join(' ')}</div>}
 
-                    {['ai', 'widget', 'leads', 'notifications'].includes(tab) && (
-                        <div className="pt-2 border-t border-slate-100">
-                            <button type="submit" disabled={processing} className="btn-3d px-5 py-2.5 text-sm disabled:opacity-50">
-                                {processing ? 'Saving...' : 'Save Settings'}
-                            </button>
-                        </div>
-                    )}
+                    <div className="pt-2 border-t border-slate-100">
+                        <button type="submit" disabled={processing} className="btn-3d px-5 py-2.5 text-sm disabled:opacity-50">
+                            {processing ? 'Saving...' : 'Save Settings'}
+                        </button>
+                    </div>
                 </form>
             </div>
         </AppShell>

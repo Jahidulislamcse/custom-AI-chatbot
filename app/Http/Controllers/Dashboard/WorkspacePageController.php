@@ -189,9 +189,6 @@ class WorkspacePageController extends Controller
 
         return Inertia::render('Settings/DynamicSettings', [
             'settings' => [
-                'ai_provider' => $settings->ai_provider,
-                'ai_model' => $settings->ai_model,
-                'has_custom_api_key' => ! empty($settings->encrypted_api_key),
                 'system_prompt' => $settings->system_prompt,
                 'welcome_message' => $settings->welcome_message,
                 'fallback_message' => $settings->fallback_message,
@@ -204,17 +201,12 @@ class WorkspacePageController extends Controller
                 'notify_sound' => $settings->notify_sound,
                 'notify_email' => $settings->notify_email,
             ],
-            'widgetKey' => $business?->widget_key,
-            'webhookUrl' => url('/api/webhooks/meta'),
         ]);
     }
 
     public function updateSettings(Request $request, SettingsService $settingsService): RedirectResponse
     {
         $data = $request->validate([
-            'ai_provider' => ['required', 'in:gemini,openai'],
-            'ai_model' => ['required', 'string', 'max:100'],
-            'api_key' => ['nullable', 'string', 'max:500'],
             'system_prompt' => ['nullable', 'string', 'max:5000'],
             'welcome_message' => ['nullable', 'string', 'max:1000'],
             'fallback_message' => ['nullable', 'string', 'max:1000'],
@@ -230,11 +222,8 @@ class WorkspacePageController extends Controller
         ]);
 
         $settings = $settingsService->forBusiness($request->user()->business);
-        $updatePayload = collect($data)->except(['api_key', 'bot_avatar_url', 'bot_avatar_file', 'quick_replies'])->all();
+        $updatePayload = collect($data)->except(['bot_avatar_url', 'bot_avatar_file', 'quick_replies'])->all();
 
-        if (! empty($data['api_key'])) {
-            $updatePayload['encrypted_api_key'] = $data['api_key'];
-        }
         if ($request->hasFile('bot_avatar_file')) {
             $updatePayload['bot_avatar_path'] = '/storage/' . $request->file('bot_avatar_file')->store('avatars', 'public');
         } elseif (array_key_exists('bot_avatar_url', $data)) {
