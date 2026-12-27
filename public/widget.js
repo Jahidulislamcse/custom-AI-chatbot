@@ -16,7 +16,11 @@
   var isOpen = false;
   var cfg = { title: "Support", color: "#0ea5e9", welcome_message: "Hi! How can we help?" };
 
+  var existingRoot = document.getElementById("chatbot-saas-widget-root");
+  if (existingRoot) existingRoot.remove();
+
   var wrap = document.createElement("div");
+  wrap.id = "chatbot-saas-widget-root";
   wrap.style.cssText = "position:fixed;bottom:20px;right:20px;z-index:999999;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;";
   document.body.appendChild(wrap);
 

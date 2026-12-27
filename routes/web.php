@@ -12,6 +12,7 @@ use App\Http\Controllers\Dashboard\NotificationController;
 use App\Http\Controllers\Dashboard\TeamController;
 use App\Http\Controllers\Dashboard\WorkspacePageController;
 use App\Http\Controllers\ProfileController;
+use App\Models\Business;
 use App\Models\Plan;
 use App\Models\PlatformSetting;
 use Illuminate\Support\Facades\Route;
@@ -23,6 +24,7 @@ Route::get('/', function () {
     return Inertia::render('Welcome', [
         'plans' => Plan::where('is_active', true)->orderBy('price_bdt')->get(),
         'sliders' => collect($ps?->sliders_json ?? [])->where('is_active', true)->values()->all(),
+        'demoWidgetKey' => Business::where('is_active', true)->orderBy('id')->value('widget_key'),
     ]);
 })->name('home');
 

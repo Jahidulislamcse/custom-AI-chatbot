@@ -28,11 +28,25 @@ const CHANNEL_DEMOS = {
     },
 };
 
-export default function Welcome({ auth, plans = [], sliders = [] }) {
+export default function Welcome({ auth, plans = [], sliders = [], demoWidgetKey = null }) {
     const { platform_brand } = usePage().props;
     const [activeChannel, setActiveChannel] = useState('web');
     const [yearly, setYearly] = useState(false);
     const [slideIdx, setSlideIdx] = useState(0);
+
+    useEffect(() => {
+        if (!demoWidgetKey) return;
+        const script = document.createElement('script');
+        script.src = `${window.location.origin}/widget.js`;
+        script.setAttribute('data-key', demoWidgetKey);
+        script.async = true;
+        document.body.appendChild(script);
+
+        return () => {
+            script.remove();
+            document.getElementById('chatbot-saas-widget-root')?.remove();
+        };
+    }, [demoWidgetKey]);
 
     const activeSliders = sliders.length > 0 ? sliders : [
         {
