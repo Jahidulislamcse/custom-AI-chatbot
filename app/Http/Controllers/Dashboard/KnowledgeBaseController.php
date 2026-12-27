@@ -1,0 +1,134 @@
+<?php
+
+namespace App\Http\Controllers\Dashboard;
+
+use App\Contracts\AiProviderInterface;
+use App\Contracts\VectorStoreInterface;
+use App\Http\Controllers\Controller;
+use App\Jobs\IndexKnowledgeSourceJob;
+use App\Models\KnowledgeSource;
+use App\Services\Billing\QuotaService;
+use App\Services\KnowledgeBase\KnowledgeBaseService;
+use App\Services\SettingsService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class KnowledgeBaseController extends Controller
+{
+    public function index(Request $request, QuotaService $quota): Response
+    {
+        $business = $request->user()->business;
+        $sources = KnowledgeSource::withCount('chunks')->latest('id')->get();
+
+        return Inertia::render('KnowledgeBase/KbManager', [
+            'sources' => $sources,
+            'canAdd' => $quota->canAddKnowledgeSource($business),
+        ]);
+    }
+
+    public function store(Request $request, QuotaService $quota): RedirectResponse
+    {
+        $business = $request->user()->business;
+
+        if (! $quota->canAddKnowledgeSource($business)) {
+            return back()->withErrors(['quota' => 'Knowledge base source limit reached for your current plan.']);
+        }
+
+        $data = $request->validate([
+            'type' => ['required', 'in:faq,text,pdf'],
+            'title' => ['required', 'string', 'max:200'],
+            'content' => ['nullable', 'string', 'max:100000'],
+            'question' => ['nullable', 'string', 'max:1000'],
+            'answer' => ['nullable', 'string', 'max:10000'],
+            'file' => ['nullable', 'file', 'mimes:pdf', 'max:10240'],
+        ]);
+
+        $filePath = null;
+        $content = $data['content'] ?? '';
+
+        if ($data['type'] === 'faq') {
+            $request->validate([
+                'question' => ['required', 'string', 'max:1000'],
+                'answer' => ['required', 'string', 'max:10000'],
+            ]);
+            $content = "Q: {$data['question']}\nA: {$data['answer']}";
+        } elseif ($data['type'] === 'pdf') {
+            $request->validate(['file' => ['required', 'file', 'mimes:pdf', 'max:10240']]);
+            $filePath = $request->file('file')->store("kb/{$business->id}", 'local');
+        } else {
+            $request->validate(['content' => ['required', 'string', 'max:100000']]);
+        }
+
+        $source = KnowledgeSource::create([
+            'business_id' => $business->id,
+            'type' => $data['type'],
+            'title' => $data['title'],
+            'content' => $content,
+            'file_path' => $filePath,
+            'status' => 'pending',
+        ]);
+
+        IndexKnowledgeSourceJob::dispatch($source->id);
+
+        return back()->with('status', 'Knowledge source added and queued for indexing.');
+    }
+
+    public function reindex(int $id): RedirectResponse
+    {
+        $source = KnowledgeSource::findOrFail($id);
+        $source->update(['status' => 'pending', 'error_message' => null]);
+
+        IndexKnowledgeSourceJob::dispatch($source->id);
+
+        return back()->with('status', 'Re-indexing started.');
+    }
+
+    public function destroy(Request $request, int $id, VectorStoreInterface $vectorStore): RedirectResponse
+    {
+        $source = KnowledgeSource::findOrFail($id);
+        $vectorStore->deleteBySource($request->user()->business, $source);
+
+        if ($source->file_path && Storage::disk('local')->exists($source->file_path)) {
+            Storage::disk('local')->delete($source->file_path);
+        }
+
+        $source->delete();
+
+        return back()->with('status', 'Knowledge source removed.');
+    }
+
+    public function playground(
+        Request $request,
+        KnowledgeBaseService $kbService,
+        SettingsService $settingsService,
+        AiProviderInterface $ai,
+    ): JsonResponse {
+        $data = $request->validate([
+            'question' => ['required', 'string', 'max:1000'],
+        ]);
+
+        $business = $request->user()->business;
+        $settings = $settingsService->forBusiness($business);
+        $chunks = $kbService->retrieveContext($business, $data['question'], 4);
+
+        $contextBlock = collect($chunks)->pluck('chunk_text')->implode("\n---\n");
+        $prompt = ($settings->system_prompt ?: "You are a helpful assistant for {$business->name}.")
+            . ($contextBlock !== '' ? "\n\nBusiness Knowledge Base:\n{$contextBlock}" : '');
+
+        $response = $ai->chatWithTools(
+            $business,
+            $prompt,
+            [['role' => 'user', 'content' => $data['question']]],
+        );
+
+        return response()->json([
+            'reply' => $response->replyText,
+            'model' => $response->model,
+            'chunks' => $chunks,
+        ]);
+    }
+}

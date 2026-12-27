@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Visual Testing Guideline — Custom AI Chatbot SaaS</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --sky: #0284c7;
+      --indigo: #4f46e5;
+      --emerald: #059669;
+      --amber: #d97706;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(135deg, #e0f2fe 0%, #f1f5f9 50%, #e0e7ff 100%);
+      color: var(--text);
+      line-height: 1.6;
+      font-size: 15px;
+    }
+    .container { max-width: 1080px; margin: 0 auto; padding: 28px 20px 64px; }
+    .card-3d {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 12px 28px -8px rgba(15, 23, 42, 0.12), 0 4px 10px -2px rgba(15, 23, 42, 0.06);
+      padding: 22px 24px;
+      margin-bottom: 20px;
+    }
+    h1 { margin: 0 0 6px; font-size: 1.7rem; font-weight: 900; }
+    .subtitle { margin: 0 0 16px; color: var(--muted); font-weight: 500; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .box {
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    code, pre {
+      font-family: Consolas, monospace;
+      background: #0f172a;
+      color: #38bdf8;
+      border-radius: 8px;
+    }
+    code { padding: 2px 6px; font-size: 0.85em; }
+    pre { padding: 10px 14px; margin: 8px 0 0; font-size: 0.85rem; overflow-x: auto; color: #34d399; }
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      background: #e0f2fe;
+      color: #0369a1;
+      border: 1px solid #bae6fd;
+    }
+    .progress-wrap {
+      background: #e2e8f0;
+      border-radius: 999px;
+      height: 12px;
+      overflow: hidden;
+      border: 1px solid #cbd5e1;
+      margin-top: 10px;
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #0ea5e9, #4f46e5, #10b981);
+      transition: width 0.25s ease;
+    }
+    .phase-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      border-bottom: 2px solid #f1f5f9;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+    }
+    .phase-head h2 { margin: 0; font-size: 1.15rem; font-weight: 800; color: #0f172a; }
+    .step {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 1.5px solid #e2e8f0;
+      margin-bottom: 10px;
+      cursor: pointer;
+    }
+    .step:hover { border-color: #7dd3fc; }
+    .step.done { background: #ecfdf5; border-color: #6ee7b7; }
+    .step input { width: 18px; height: 18px; margin-top: 3px; accent-color: #059669; flex-shrink: 0; }
+    .step-title { font-weight: 800; color: #0f172a; margin-bottom: 2px; }
+    .step-desc { font-size: 0.9rem; color: #334155; }
+    .expected { font-size: 0.82rem; color: #047857; font-weight: 700; margin-top: 4px; }
+    .btn {
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-bottom: 3px solid #94a3b8;
+      border-radius: 10px;
+      padding: 7px 14px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card-3d">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px;">
+        <div>
+          <span class="badge">QA Testing Guideline • Phases 1–4</span>
+          <h1 style="margin-top:8px;">Custom AI Chatbot SaaS — Visual Testing Guide</h1>
+          <p class="subtitle">Step-by-step browser &amp; automated verification checklist. Your checkmarks auto-save in your browser.</p>
+        </div>
+        <button class="btn" onclick="resetTests()">Reset Checklist</button>
+      </div>
+      <div style="display:flex; justify-content:space-between; font-size:0.88rem; font-weight:700;">
+        <span>Testing Progress</span>
+        <span id="prog-text">0 / 0 Verified (0%)</span>
+      </div>
+      <div class="progress-wrap"><div class="progress-bar" id="prog-bar"></div></div>
+    </div>
+
+    <!-- Setup & Credentials -->
+    <div class="card-3d">
+      <h2 style="margin:0 0 12px; font-size:1.1rem; font-weight:800;">Step 0: Start Local Environment &amp; Demo Accounts</h2>
+      <div class="grid-2" style="margin-bottom:14px;">
+        <div class="box">
+          <strong>Terminal 1 — Web Server</strong>
+          <pre>cd d:\xampp\htdocs\ChatBot
+php artisan serve</pre>
+        </div>
+        <div class="box">
+          <strong>Terminal 2 — Queue Worker (For KB &amp; PDF Indexing)</strong>
+          <pre>cd d:\xampp\htdocs\ChatBot
+php artisan queue:work</pre>
+        </div>
+      </div>
+      <div class="grid-3">
+        <div class="box">
+          <strong style="color:#0284c7;">Tenant Owner</strong><br>
+          Email: <code>owner@demo.test</code><br>
+          Password: <code>password</code>
+        </div>
+        <div class="box">
+          <strong style="color:#059669;">Support Agent</strong><br>
+          Email: <code>agent@demo.test</code><br>
+          Password: <code>password</code>
+        </div>
+        <div class="box">
+          <strong style="color:#4f46e5;">Super Admin</strong><br>
+          Email: <code>superadmin@chatbot.test</code><br>
+          Password: <code>password</code>
+        </div>
+      </div>
+    </div>
+
+    <div id="guide-root"></div>
+  </div>
+
+  <script>
+    const GUIDE = [
+      {
+        id: "g1",
+        title: "Phase 1: Database, Seeder & Multi-Tenant Isolation",
+        badge: "MySQL: chatbot_saas",
+        steps: [
+          {
+            title: "Verify 14 SaaS Tables in phpMyAdmin",
+            desc: "Open http://localhost/phpmyadmin and select database chatbot_saas.",
+            expected: "Expected: plans, subscriptions, businesses, business_settings, platform_settings, users, channel_connections, knowledge_sources, knowledge_chunks, conversations, messages, leads, usage_logs, tenant_notifications."
+          },
+          {
+            title: "Run Phase 1 Automated Tests",
+            desc: "Run: php artisan test --filter=Phase1SaasFoundationTest",
+            expected: "Expected: 5 passed (cross-tenant isolation, encrypted API keys, quota limits, role middleware)."
+          }
+        ]
+      },
+      {
+        id: "g2",
+        title: "Phase 2: Landing Page, Light 3D Login, Roles, Settings & Super Admin",
+        badge: "Browser UI",
+        steps: [
+          {
+            title: "Test Interactive Landing Page (/)",
+            desc: "Open http://127.0.0.1:8000 — click Website Widget / FB Messenger / Instagram DM tabs in the preview card and toggle Monthly / Yearly pricing.",
+            expected: "Expected: Preview messages switch cleanly and plan prices update with 20% yearly discount."
+          },
+          {
+            title: "Test Light 3D Login & Quick Demo Fill (/login)",
+            desc: "Open http://127.0.0.1:8000/login, click 'Tenant Owner', toggle Show/Hide password, and sign in.",
+            expected: "Expected: Redirects to /dashboard showing Workspace Overview KPIs & 7-day interactive bar chart."
+          },
+          {
+            title: "Test Dynamic Settings (/settings)",
+            desc: "Switch across all 3 tabs (AI & Prompts, Widget & Lead Capture, Notifications), change Widget Title, and click Save.",
+            expected: "Expected: 'Saved to database' appears and persists after page refresh."
+          },
+          {
+            title: "Test Role Protection as Support Agent",
+            desc: "Log out, click 'Support Agent' on /login, and sign in. Check sidebar and try visiting /settings manually.",
+            expected: "Expected: Administration menu is hidden and /settings returns 403 Unauthorized."
+          },
+          {
+            title: "Test Full Super Admin Power (/admin/*)",
+            desc: "Log out, sign in as 'Super Admin'. Visit Global Analytics, Tenant Businesses (create a tenant, change plan, toggle suspend, Enter/Exit Workspace), SaaS Plans (edit price/limits), and Platform Settings.",
+            expected: "Expected: All Super Admin CRUD actions save cleanly to MySQL."
+          }
+        ]
+      },
+      {
+        id: "g3",
+        title: "Phase 3: Knowledge Base, PDF/FAQ Training & RAG Playground",
+        badge: "Needs queue:work",
+        steps: [
+          {
+            title: "Add an FAQ Q&A Pair (/knowledge-base)",
+            desc: "Log in as Tenant Owner, open /knowledge-base, select 'FAQ Q&A', enter Title 'Delivery', Question 'Dhaka delivery fee?', Answer '60 BDT within 24 hours', and submit.",
+            expected: "Expected: Refresh after 1–2s with queue:work running — status changes from pending to indexed (1 chunk)."
+          },
+          {
+            title: "Upload a PDF Document (Max 10 MB)",
+            desc: "Switch to 'PDF (Max 10MB)', upload a text-based PDF, and refresh after 2s.",
+            expected: "Expected: PDF text is extracted, chunked, and marked indexed."
+          },
+          {
+            title: "Test Chatbot Playground (Right Panel)",
+            desc: "Type 'How much is Dhaka delivery?' in Test Chatbot Playground and click 'Test RAG Reply'.",
+            expected: "Expected: Retrieved Context shows your Delivery chunk with similarity score + AI/Demo reply."
+          }
+        ]
+      },
+      {
+        id: "g4",
+        title: "Phase 4: 24/7 AI Engine, Lead Capture, Handover & Quotas",
+        badge: "AI + Tools",
+        steps: [
+          {
+            title: "Run Phase 4 Automated AI & Tool-Calling Tests",
+            desc: "Run: php artisan test --filter=Phase4AiEngineTest",
+            expected: "Expected: 2 passed (17 assertions) — verifies RAG prompt, save_lead upsert merging, request_human_handover, 100% quota block, UsageLog tokens, and HTTP 500 fallback."
+          },
+          {
+            title: "Optional: Live Gemini / OpenAI Test in Playground",
+            desc: "Paste a real Gemini (aistudio.google.com) or OpenAI API key in /settings (or /admin/settings), then ask a question in /knowledge-base Playground.",
+            expected: "Expected: Real AI reply grounded in your Knowledge Base chunks."
+          }
+        ]
+      },
+      {
+        id: "g5",
+        title: "Phase 5: Website Widget & Meta Messenger / Instagram Channels",
+        badge: "Omnichannel",
+        steps: [
+          {
+            title: "Connect Channels from Dashboard (/channels)",
+            desc: "Open /channels, copy the Website Widget <script> snippet, and test connecting a Facebook Page ID or Instagram Account ID with an Access Token.",
+            expected: "Expected: Social account appears in Connected Social Channels with Active/Pause/Disconnect controls."
+          },
+          {
+            title: "Run Phase 5 Omnichannel Automated Tests",
+            desc: "Run: php artisan test --filter=Phase5OmnichannelTest",
+            expected: "Expected: 4 passed — verifies widget session/messages, Meta HMAC 403, mid deduplication, echo filtering, WhatsApp & multi-tenant routing."
+          }
+        ]
+      },
+      {
+        id: "g6",
+        title: "Phase 6: Live Inbox, Human Handover, Lead CRM, Analytics & Team",
+        badge: "Tenant Workspace",
+        steps: [
+          {
+            title: "Test Live Inbox & Human Handover (/inbox)",
+            desc: "Open /inbox as Tenant Owner or Agent. Select a conversation, click 'Take Over (Pause AI)', send a manual reply, then click 'Resume Bot'.",
+            expected: "Expected: Reply saves as agent, routes to the customer's channel, and AI stays paused during human_handover."
+          },
+          {
+            title: "Test Lead CRM & CSV Export (/leads)",
+            desc: "Open /leads, filter by status, change a lead's status dropdown, and click 'Export CSV'.",
+            expected: "Expected: Status updates in MySQL and a UTF-8 CSV file downloads cleanly."
+          },
+          {
+            title: "Test Team Management & Preview as Agent (/team)",
+            desc: "Open /team as Tenant Owner, add a Support Agent (respects max_agents quota), and click 'Preview as Agent' -> then 'Return to Admin' in the top bar.",
+            expected: "Expected: Switches seamlessly into Agent view and returns cleanly to Tenant Admin."
+          }
+        ]
+      }
+    ];
+
+    const KEY = "chatbot_testing_guideline_v1";
+    let state = JSON.parse(localStorage.getItem(KEY) || "{}");
+
+    function toggle(id) {
+      state[id] = !state[id];
+      localStorage.setItem(KEY, JSON.stringify(state));
+      render();
+    }
+
+    function resetTests() {
+      state = {};
+      localStorage.setItem(KEY, "{}");
+      render();
+    }
+
+    function render() {
+      const root = document.getElementById("guide-root");
+      root.innerHTML = "";
+      let total = 0, done = 0;
+
+      GUIDE.forEach((p) => {
+        const card = document.createElement("div");
+        card.className = "card-3d";
+        card.innerHTML = `
+          <div class="phase-head">
+            <h2>${p.title}</h2>
+            <span class="badge">${p.badge}</span>
+          </div>
+        `;
+
+        p.steps.forEach((s, idx) => {
+          const id = `${p.id}_${idx}`;
+          total++;
+          const checked = !!state[id];
+          if (checked) done++;
+
+          const row = document.createElement("label");
+          row.className = `step ${checked ? "done" : ""}`;
+          row.innerHTML = `
+            <input type="checkbox" ${checked ? "checked" : ""} />
+            <div>
+              <div class="step-title">${s.title}</div>
+              <div class="step-desc">${s.desc}</div>
+              <div class="expected">${s.expected}</div>
+            </div>
+          `;
+          row.querySelector("input").addEventListener("change", () => toggle(id));
+          card.appendChild(row);
+        });
+
+        root.appendChild(card);
+      });
+
+      const pct = total ? Math.round((done / total) * 100) : 0;
+      document.getElementById("prog-text").textContent = `${done} / ${total} Verified (${pct}%)`;
+      document.getElementById("prog-bar").style.width = `${pct}%`;
+    }
+
+    render();
+  </script>
+</body>
+</html>

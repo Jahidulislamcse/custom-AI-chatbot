@@ -37,7 +37,7 @@ return [
 
     'ai' => [
         'default_provider' => env('AI_DEFAULT_PROVIDER', 'gemini'),
-        'default_model' => env('AI_DEFAULT_MODEL', 'gemini-2.5-flash'),
+        'default_model' => env('AI_DEFAULT_MODEL', 'gemini-3.5-flash-lite'),
     ],
 
     'gemini' => [

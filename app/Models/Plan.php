@@ -10,17 +10,22 @@ class Plan extends Model
     protected $fillable = [
         'name',
         'slug',
+        'description',
         'price_bdt',
         'monthly_message_limit',
         'max_kb_sources',
         'max_agents',
+        'features_json',
         'is_active',
+        'is_popular',
     ];
 
     protected function casts(): array
     {
         return [
+            'features_json' => 'array',
             'is_active' => 'boolean',
+            'is_popular' => 'boolean',
         ];
     }
 

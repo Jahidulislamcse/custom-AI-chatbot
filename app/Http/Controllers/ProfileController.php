@@ -31,6 +31,14 @@ class ProfileController extends Controller
     {
         $request->user()->fill($request->validated());
 
+        if ($request->hasFile('avatar_file')) {
+            $request->validate(['avatar_file' => ['image', 'max:2048']]);
+            $request->user()->avatar_path = '/storage/' . $request->file('avatar_file')->store('avatars', 'public');
+        } elseif ($request->filled('avatar_url')) {
+            $request->validate(['avatar_url' => ['string', 'max:500']]);
+            $request->user()->avatar_path = $request->input('avatar_url');
+        }
+
         if ($request->user()->isDirty('email')) {
             $request->user()->email_verified_at = null;
         }

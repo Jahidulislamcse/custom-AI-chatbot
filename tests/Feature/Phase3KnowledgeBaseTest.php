@@ -1,0 +1,101 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Business;
+use App\Models\KnowledgeChunk;
+use App\Models\KnowledgeSource;
+use App\Models\Plan;
+use App\Models\Subscription;
+use App\Models\User;
+use App\Services\KnowledgeBase\KnowledgeBaseService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+class Phase3KnowledgeBaseTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function createTenantUser(int $maxKb = 10): array
+    {
+        $plan = Plan::create([
+            'name' => 'Test Plan',
+            'slug' => 'test-' . uniqid(),
+            'price_bdt' => 1000,
+            'monthly_message_limit' => 1000,
+            'max_kb_sources' => $maxKb,
+            'max_agents' => 2,
+        ]);
+
+        $business = Business::create(['name' => 'KB Biz ' . uniqid()]);
+        Subscription::create(['business_id' => $business->id, 'plan_id' => $plan->id, 'status' => 'active']);
+        $user = User::factory()->create(['business_id' => $business->id, 'role' => 'tenant_admin']);
+
+        return [$business, $user];
+    }
+
+    public function test_faq_upload_indexes_chunks_and_enforces_quota(): void
+    {
+        [$business, $user] = $this->createTenantUser(maxKb: 1);
+
+        $this->actingAs($user)->post('/knowledge-base', [
+            'type' => 'faq',
+            'title' => 'Delivery Policy',
+            'question' => 'How much is Dhaka delivery?',
+            'answer' => 'Inside Dhaka delivery is 60 BDT.',
+        ])->assertRedirect();
+
+        $source = KnowledgeSource::withoutGlobalScope('business')->where('business_id', $business->id)->first();
+        $this->assertNotNull($source);
+        $this->assertSame('indexed', $source->status);
+        $this->assertGreaterThanOrEqual(1, KnowledgeChunk::withoutGlobalScope('business')->where('knowledge_source_id', $source->id)->count());
+
+        // Second source should be blocked by max_kb_sources = 1
+        $this->actingAs($user)->post('/knowledge-base', [
+            'type' => 'text',
+            'title' => 'Extra Doc',
+            'content' => 'Should fail quota.',
+        ])->assertSessionHasErrors('quota');
+    }
+
+    public function test_vector_search_isolates_by_business_id_and_playground_works(): void
+    {
+        [$bizA, $userA] = $this->createTenantUser();
+        [$bizB, $userB] = $this->createTenantUser();
+
+        $this->actingAs($userA)->post('/knowledge-base', [
+            'type' => 'faq',
+            'title' => 'Pricing A',
+            'question' => 'What is the price of Alpha?',
+            'answer' => 'Alpha costs 5000 BDT.',
+        ])->assertRedirect();
+
+        $this->actingAs($userB)->post('/knowledge-base', [
+            'type' => 'faq',
+            'title' => 'Pricing B',
+            'question' => 'What is the price of Beta?',
+            'answer' => 'Beta costs 9000 BDT.',
+        ])->assertRedirect();
+
+        $kb = app(KnowledgeBaseService::class);
+        $resultsA = $kb->retrieveContext($bizA, 'Alpha price');
+
+        $this->assertNotEmpty($resultsA);
+        $this->assertStringContainsString('Alpha', $resultsA[0]['chunk_text']);
+        foreach ($resultsA as $r) {
+            $this->assertStringNotContainsString('Beta', $r['chunk_text']);
+        }
+
+        // Playground endpoint
+        Http::fake();
+        $this->actingAs($userA)->postJson('/knowledge-base/playground', [
+            'question' => 'What is the price of Alpha?',
+        ])->assertOk()->assertJsonStructure(['reply', 'model', 'chunks']);
+
+        // Delete source removes chunks
+        $sourceA = KnowledgeSource::withoutGlobalScope('business')->where('business_id', $bizA->id)->first();
+        $this->actingAs($userA)->delete("/knowledge-base/{$sourceA->id}")->assertRedirect();
+        $this->assertSame(0, KnowledgeChunk::withoutGlobalScope('business')->where('knowledge_source_id', $sourceA->id)->count());
+    }
+}

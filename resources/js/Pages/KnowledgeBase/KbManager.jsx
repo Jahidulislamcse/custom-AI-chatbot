@@ -1,0 +1,221 @@
+import { useState } from 'react';
+import { Head, router, useForm } from '@inertiajs/react';
+import AppShell from '@/Layouts/AppShell';
+
+const STATUS_BADGE = {
+    indexed: 'bg-emerald-100 text-emerald-700 border-emerald-200',
+    pending: 'bg-amber-100 text-amber-700 border-amber-200',
+    failed: 'bg-rose-100 text-rose-700 border-rose-200',
+};
+
+export default function KbManager({ sources = [], canAdd = true }) {
+    const [sourceType, setSourceType] = useState('faq');
+    const [testQuestion, setTestQuestion] = useState('');
+    const [testResult, setTestResult] = useState(null);
+    const [testing, setTesting] = useState(false);
+
+    const { data, setData, post, processing, reset, errors } = useForm({
+        type: 'faq',
+        title: '',
+        question: '',
+        answer: '',
+        content: '',
+        file: null,
+    });
+
+    const switchType = (t) => {
+        setSourceType(t);
+        setData('type', t);
+    };
+
+    const submitSource = (e) => {
+        e.preventDefault();
+        post(route('kb.store'), {
+            forceFormData: true,
+            onSuccess: () => reset('title', 'question', 'answer', 'content', 'file'),
+        });
+    };
+
+    const runPlayground = async (e) => {
+        e.preventDefault();
+        if (!testQuestion.trim()) return;
+        setTesting(true);
+        try {
+            const res = await window.axios.post(route('kb.playground'), { question: testQuestion });
+            setTestResult(res.data);
+        } finally {
+            setTesting(false);
+        }
+    };
+
+    return (
+        <AppShell title="Knowledge Base & FAQ Training" subtitle="Upload PDFs, add Q&A pairs, and test semantic RAG retrieval">
+            <Head title="Knowledge Base" />
+
+            <div className="grid lg:grid-cols-3 gap-6">
+                {/* Left 2 Cols: Add Source + Sources List */}
+                <div className="lg:col-span-2 space-y-6">
+                    <div className="card-3d p-6">
+                        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+                            <h2 className="text-base font-extrabold text-slate-900">Add Training Source</h2>
+                            <div className="flex gap-2">
+                                {[
+                                    { id: 'faq', label: 'FAQ Q&A' },
+                                    { id: 'text', label: 'Plain Text' },
+                                    { id: 'pdf', label: 'PDF (Max 10MB)' },
+                                ].map((t) => (
+                                    <button
+                                        key={t.id}
+                                        type="button"
+                                        onClick={() => switchType(t.id)}
+                                        className={`px-3 py-1.5 text-xs ${sourceType === t.id ? 'btn-3d' : 'btn-3d-secondary'}`}
+                                    >
+                                        {t.label}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        {!canAdd && (
+                            <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700">
+                                Knowledge Base source limit reached for your current SaaS plan. Upgrade your plan to add more.
+                            </div>
+                        )}
+
+                        <form onSubmit={submitSource} className="space-y-4">
+                            <div>
+                                <label className="block text-sm font-bold text-slate-700 mb-1">Source Title</label>
+                                <input
+                                    type="text"
+                                    value={data.title}
+                                    onChange={(e) => setData('title', e.target.value)}
+                                    placeholder="e.g., Delivery & Return Policy"
+                                    className="input-3d"
+                                    required
+                                />
+                            </div>
+
+                            {sourceType === 'faq' && (
+                                <div className="grid sm:grid-cols-2 gap-4">
+                                    <div>
+                                        <label className="block text-sm font-bold text-slate-700 mb-1">Question</label>
+                                        <textarea rows={3} value={data.question} onChange={(e) => setData('question', e.target.value)} className="input-3d" required />
+                                    </div>
+                                    <div>
+                                        <label className="block text-sm font-bold text-slate-700 mb-1">Answer</label>
+                                        <textarea rows={3} value={data.answer} onChange={(e) => setData('answer', e.target.value)} className="input-3d" required />
+                                    </div>
+                                </div>
+                            )}
+
+                            {sourceType === 'text' && (
+                                <div>
+                                    <label className="block text-sm font-bold text-slate-700 mb-1">Business Text Content</label>
+                                    <textarea rows={4} value={data.content} onChange={(e) => setData('content', e.target.value)} className="input-3d" required />
+                                </div>
+                            )}
+
+                            {sourceType === 'pdf' && (
+                                <div>
+                                    <label className="block text-sm font-bold text-slate-700 mb-1">Upload PDF Document</label>
+                                    <input
+                                        type="file"
+                                        accept="application/pdf"
+                                        onChange={(e) => setData('file', e.target.files[0])}
+                                        className="input-3d"
+                                        required
+                                    />
+                                </div>
+                            )}
+
+                            {Object.keys(errors).length > 0 && <div className="text-xs font-bold text-rose-600">{Object.values(errors).join(' ')}</div>}
+
+                            <button type="submit" disabled={processing || !canAdd} className="btn-3d px-5 py-2.5 text-sm disabled:opacity-50">
+                                {processing ? 'Uploading & Indexing...' : 'Save & Index Source'}
+                            </button>
+                        </form>
+                    </div>
+
+                    {/* Indexed Sources List */}
+                    <div className="card-3d p-6">
+                        <h2 className="text-base font-extrabold text-slate-900 mb-4">Trained Sources ({sources.length})</h2>
+                        {sources.length === 0 ? (
+                            <p className="text-sm text-slate-500">No knowledge sources yet. Add an FAQ or PDF above to train your bot.</p>
+                        ) : (
+                            <div className="space-y-3">
+                                {sources.map((s) => (
+                                    <div key={s.id} className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                                        <div>
+                                            <div className="flex items-center gap-2">
+                                                <span className="text-sm font-extrabold text-slate-900">{s.title}</span>
+                                                <span className="text-[11px] font-bold uppercase px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600">{s.type}</span>
+                                                <span className={`text-[11px] font-bold uppercase px-2 py-0.5 rounded-full border ${STATUS_BADGE[s.status] || ''}`}>
+                                                    {s.status}
+                                                </span>
+                                            </div>
+                                            <div className="text-xs text-slate-500 mt-1">{s.chunks_count ?? 0} indexed chunks</div>
+                                            {s.error_message && <div className="text-xs text-rose-600 mt-1">{s.error_message}</div>}
+                                        </div>
+                                        <div className="flex items-center gap-2">
+                                            <button
+                                                type="button"
+                                                onClick={() => router.post(route('kb.reindex', s.id))}
+                                                className="btn-3d-secondary px-3 py-1.5 text-xs"
+                                            >
+                                                Re-index
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => router.delete(route('kb.destroy', s.id))}
+                                                className="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100"
+                                            >
+                                                Delete
+                                            </button>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                </div>
+
+                {/* Right Col: Test Chatbot Playground */}
+                <div className="card-3d p-6 flex flex-col justify-between bg-gradient-to-b from-white to-sky-50/60 h-fit">
+                    <div>
+                        <h2 className="text-base font-extrabold text-slate-900 mb-1">Test Chatbot Playground</h2>
+                        <p className="text-xs text-slate-500 mb-4">Verify which KB chunks are retrieved and how your bot replies.</p>
+
+                        <form onSubmit={runPlayground} className="space-y-3 mb-4">
+                            <input
+                                type="text"
+                                value={testQuestion}
+                                onChange={(e) => setTestQuestion(e.target.value)}
+                                placeholder="Ask a customer question..."
+                                className="input-3d"
+                            />
+                            <button type="submit" disabled={testing} className="btn-3d w-full py-2.5 text-sm">
+                                {testing ? 'Searching & Replying...' : 'Test RAG Reply'}
+                            </button>
+                        </form>
+
+                        {testResult && (
+                            <div className="space-y-3">
+                                <div className="p-3.5 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 text-white text-sm shadow">
+                                    <div className="text-[10px] uppercase font-bold opacity-80 mb-1">Bot Reply ({testResult.model})</div>
+                                    {testResult.reply}
+                                </div>
+                                <div className="text-xs font-bold text-slate-600 uppercase tracking-wider">Retrieved Context ({testResult.chunks?.length || 0})</div>
+                                {(testResult.chunks || []).map((c, idx) => (
+                                    <div key={idx} className="p-2.5 rounded-xl bg-white border border-slate-200 text-xs text-slate-700">
+                                        <div className="font-bold text-sky-600 mb-0.5">Score: {Number(c.score).toFixed(3)}</div>
+                                        <div className="line-clamp-3">{c.chunk_text}</div>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                </div>
+            </div>
+        </AppShell>
+    );
+}
