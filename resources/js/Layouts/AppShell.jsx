@@ -32,6 +32,8 @@ export default function AppShell({ title, subtitle, fullWidth = false, children 
 
     const isSuperAdmin = user?.role === 'super_admin';
     const isAdmin = user?.role === 'tenant_admin' || isSuperAdmin;
+    const onAdminRoute = route().current('admin.*');
+    const inTenantWorkspace = Boolean(user?.business_id) && (!isSuperAdmin || !onAdminRoute);
 
     const workspaceNav = [
         { name: 'Overview', routeName: 'dashboard', icon: ICONS.overview, active: route().current('dashboard') },
@@ -104,15 +106,15 @@ export default function AppShell({ title, subtitle, fullWidth = false, children 
                         {platform_brand?.name || 'ChatBot SaaS'}
                     </div>
                     <div className="text-[11px] font-semibold text-sky-400 truncate max-w-[165px]">
-                        {user?.business?.name || 'Platform Command'}
+                        {inTenantWorkspace ? (user?.business?.name || 'Tenant Workspace') : 'Platform Command'}
                     </div>
                 </div>
             </div>
 
             <nav className="flex-1 overflow-y-auto px-3.5 py-5">
-                {user?.business_id && renderGroup('Workspace', workspaceNav)}
-                {isAdmin && user?.business_id && renderGroup('Administration', adminNav)}
-                {isSuperAdmin && renderGroup('Super Admin SaaS', superAdminNav)}
+                {inTenantWorkspace && renderGroup('Workspace', workspaceNav)}
+                {isAdmin && inTenantWorkspace && renderGroup('Administration', adminNav)}
+                {isSuperAdmin && !inTenantWorkspace && renderGroup('Super Admin SaaS', superAdminNav)}
             </nav>
 
             <div className="p-4 border-t border-slate-800 bg-slate-900/90">
