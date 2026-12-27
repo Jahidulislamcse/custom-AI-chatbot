@@ -10,6 +10,7 @@ Route::prefix('widget/{widgetKey}')->middleware('throttle:30,1')->group(function
     Route::post('/session', [WidgetController::class, 'session']);
     Route::post('/messages', [WidgetController::class, 'sendMessage']);
     Route::get('/messages', [WidgetController::class, 'messages']);
+    Route::post('/contact', [WidgetController::class, 'contact']);
 });
 
 // Meta Graph API Webhooks (Facebook Messenger, Instagram DM & WhatsApp)

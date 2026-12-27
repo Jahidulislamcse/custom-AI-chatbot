@@ -11,12 +11,36 @@ const PLATFORMS = [
 export default function ChannelSettings({ widgetKey, connections = [], webhookUrl, oauthCallbackUrl, metaOAuthReady = false }) {
     const { flash } = usePage().props;
     const [copied, setCopied] = useState(false);
+    const [contactTab, setContactTab] = useState('html');
+    const [copiedContact, setCopiedContact] = useState(false);
+    const [testContactStatus, setTestContactStatus] = useState('');
     const [previewOpen, setPreviewOpen] = useState(true);
     const [showManual, setShowManual] = useState(false);
     const [editingId, setEditingId] = useState(null);
     const [editName, setEditName] = useState('');
     const [editToken, setEditToken] = useState('');
     const snippet = `<script src="${window.location.origin}/widget.js" data-key="${widgetKey || 'YOUR_WIDGET_KEY'}" async></script>`;
+    const contactEndpoint = `${window.location.origin}/api/widget/${widgetKey || 'YOUR_WIDGET_KEY'}/contact`;
+    const htmlContactSnippet = `<form action="${contactEndpoint}" method="POST">
+  <input type="text" name="name" placeholder="Your Name" required />
+  <input type="email" name="email" placeholder="Email Address" />
+  <input type="text" name="phone" placeholder="Phone Number" />
+  <input type="text" name="subject" placeholder="Subject" />
+  <textarea name="message" placeholder="Your Message" required></textarea>
+  <input type="hidden" name="redirect_to" value="https://yourwebsite.com/thank-you" />
+  <button type="submit">Send Message</button>
+</form>`;
+    const jsContactSnippet = `fetch("${contactEndpoint}", {
+  method: "POST",
+  headers: { "Content-Type": "application/json", "Accept": "application/json" },
+  body: JSON.stringify({
+    name: "Rahim Uddin",
+    email: "rahim@example.com",
+    phone: "01712345678",
+    subject: "Pricing Inquiry",
+    message: "Please share your packages."
+  })
+}).then(r => r.json()).then(console.log);`;
 
     const { data, setData, post, processing, reset, errors } = useForm({
         channel: 'messenger',
@@ -31,6 +55,37 @@ export default function ChannelSettings({ widgetKey, connections = [], webhookUr
         navigator.clipboard?.writeText(snippet);
         setCopied(true);
         setTimeout(() => setCopied(false), 2000);
+    };
+
+    const copyContactCode = (text) => {
+        navigator.clipboard?.writeText(text);
+        setCopiedContact(true);
+        setTimeout(() => setCopiedContact(false), 2000);
+    };
+
+    const sendTestContact = async () => {
+        setTestContactStatus('Sending...');
+        try {
+            const res = await fetch(contactEndpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                body: JSON.stringify({
+                    name: 'Website Test Visitor',
+                    email: 'visitor@example.com',
+                    phone: '+8801712345678',
+                    subject: 'Contact Page Test',
+                    message: 'Hello! Testing website contact form connection.',
+                }),
+            });
+            const payload = await res.json();
+            if (res.ok && payload.ok) {
+                setTestContactStatus(`Saved! Check Live Inbox (#${payload.conversation_id}) & Lead CRM (#${payload.lead_id}).`);
+            } else {
+                setTestContactStatus(payload?.message || 'Test failed.');
+            }
+        } catch {
+            setTestContactStatus('Network error while testing contact endpoint.');
+        }
     };
 
     const connectChannel = (e) => {
@@ -89,11 +144,60 @@ export default function ChannelSettings({ widgetKey, connections = [], webhookUr
                         <pre className="p-3.5 rounded-xl bg-slate-900 text-xs text-sky-300 overflow-x-auto shadow-inner">{snippet}</pre>
                     </div>
 
+                    {/* Website Contact Page / Form Connection */}
+                    <div className="card-3d p-6 space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h2 className="text-base font-extrabold text-slate-900">2. Website Contact Page / Form Connection</h2>
+                                <p className="text-xs text-slate-600 mt-0.5">
+                                    Connect any website Contact Us form directly to Live Inbox &amp; Lead CRM.
+                                </p>
+                            </div>
+                            <div className="flex items-center gap-2">
+                                <button
+                                    type="button"
+                                    onClick={() => setContactTab('html')}
+                                    className={`px-2.5 py-1 rounded-lg text-xs font-bold ${contactTab === 'html' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700'}`}
+                                >
+                                    HTML Form
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setContactTab('js')}
+                                    className={`px-2.5 py-1 rounded-lg text-xs font-bold ${contactTab === 'js' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700'}`}
+                                >
+                                    JS Fetch / API
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => copyContactCode(contactTab === 'html' ? htmlContactSnippet : jsContactSnippet)}
+                                    className="btn-3d px-3 py-1 text-xs"
+                                >
+                                    {copiedContact ? '✓ Copied!' : 'Copy Code'}
+                                </button>
+                            </div>
+                        </div>
+                        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+                            <span className="font-mono text-slate-700 truncate">POST {contactEndpoint}</span>
+                            <button type="button" onClick={sendTestContact} className="text-indigo-600 hover:underline font-bold shrink-0">
+                                Send Test Submission
+                            </button>
+                        </div>
+                        {testContactStatus && (
+                            <p className="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">
+                                {testContactStatus}
+                            </p>
+                        )}
+                        <pre className="p-3.5 rounded-xl bg-slate-900 text-xs text-emerald-300 overflow-x-auto shadow-inner">
+                            {contactTab === 'html' ? htmlContactSnippet : jsContactSnippet}
+                        </pre>
+                    </div>
+
                     {/* Easy 1-Click Social Connect + Manual Fallback */}
                     <div className="card-3d p-6 space-y-5">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                             <div>
-                                <h2 className="text-base font-extrabold text-slate-900">2. Connect Facebook, Instagram &amp; WhatsApp</h2>
+                                <h2 className="text-base font-extrabold text-slate-900">3. Connect Facebook, Instagram &amp; WhatsApp</h2>
                                 <p className="text-xs text-slate-600 mt-0.5">
                                     Use 1-Click Connect for Facebook Pages &amp; linked Instagram Business accounts, or expand Manual Setup for WhatsApp / custom tokens.
                                 </p>

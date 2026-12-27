@@ -208,4 +208,42 @@ class Phase5OmnichannelTest extends TestCase
 
         Http::assertSent(fn ($req) => str_contains($req->url(), 'graph.facebook.com/v21.0/WA_PHONE_123/messages') && $req['messaging_product'] === 'whatsapp');
     }
+
+    public function test_website_contact_page_submission_creates_inbox_message_and_lead(): void
+    {
+        $biz = Business::create(['name' => 'Contact Biz']);
+
+        $res = $this->postJson("/api/widget/{$biz->widget_key}/contact", [
+            'name' => 'Karim Hasan',
+            'email' => 'karim@example.com',
+            'phone' => '+8801812345678',
+            'subject' => 'Enterprise Demo',
+            'message' => 'Please contact me about annual pricing.',
+        ])->assertCreated();
+
+        $res->assertJsonPath('ok', true);
+
+        $this->assertDatabaseHas('conversations', [
+            'business_id' => $biz->id,
+            'channel' => 'web',
+            'external_user_id' => 'contact:karim@example.com',
+            'customer_name' => 'Karim Hasan',
+            'status' => 'human_handover',
+        ]);
+
+        $this->assertDatabaseHas('leads', [
+            'business_id' => $biz->id,
+            'name' => 'Karim Hasan',
+            'email' => 'karim@example.com',
+            'phone' => '+8801812345678',
+            'channel' => 'web',
+        ]);
+
+        $this->post("/api/widget/{$biz->widget_key}/contact", [
+            'name' => 'Form Redirect User',
+            'phone' => '01911223344',
+            'message' => 'Submitted from HTML form.',
+            'redirect_to' => 'https://example.com/thanks',
+        ])->assertRedirect('https://example.com/thanks?submitted=1');
+    }
 }
