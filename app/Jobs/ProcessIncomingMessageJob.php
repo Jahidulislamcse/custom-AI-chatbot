@@ -8,6 +8,7 @@ use App\Models\Conversation;
 use App\Models\Message;
 use App\Services\Ai\AiChatService;
 use App\Services\Channels\ChannelFactory;
+use App\Services\Leads\LeadService;
 use App\Support\SafeBroadcast;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -26,15 +27,25 @@ class ProcessIncomingMessageJob implements ShouldQueue
     ) {
     }
 
-    public function handle(AiChatService $aiChatService, ChannelFactory $channelFactory): void
+    public function handle(AiChatService $aiChatService, ChannelFactory $channelFactory, LeadService $leadService): void
     {
         $conversation = Conversation::withoutGlobalScope('business')->find($this->conversationId);
-        if (! $conversation || $conversation->status !== 'bot_active') {
+        if (! $conversation) {
             return;
         }
 
         $business = Business::find($conversation->business_id);
         if (! $business || ! $business->is_active) {
+            return;
+        }
+
+        if (! $this->isUnsupportedMedia) {
+            $leadService->captureFromMessage($business, $conversation, $this->userText);
+        } elseif ($conversation->channel === 'whatsapp') {
+            $leadService->captureFromMessage($business, $conversation, '');
+        }
+
+        if ($conversation->status !== 'bot_active') {
             return;
         }
 

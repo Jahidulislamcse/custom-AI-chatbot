@@ -106,4 +106,37 @@ class Phase6WorkspaceFeaturesTest extends TestCase
         $this->actingAs($owner)->delete("/team/{$agent1->id}")->assertRedirect();
         $this->assertDatabaseMissing('users', ['id' => $agent1->id]);
     }
+
+    public function test_automatic_lead_capture_for_whatsapp_and_message_contact_details(): void
+    {
+        $biz = Business::create(['name' => 'Lead Auto Biz']);
+        $leadService = app(\App\Services\Leads\LeadService::class);
+
+        $waConv = Conversation::create([
+            'business_id' => $biz->id,
+            'channel' => 'whatsapp',
+            'external_user_id' => '8801612152443',
+            'customer_name' => 'Zahid',
+            'status' => 'bot_active',
+        ]);
+
+        $waLead = $leadService->captureFromMessage($biz, $waConv, 'hi');
+        $this->assertNotNull($waLead);
+        $this->assertSame('Zahid', $waLead->name);
+        $this->assertSame('+8801612152443', $waLead->phone);
+        $this->assertSame('whatsapp', $waLead->channel);
+
+        $msgConv = Conversation::create([
+            'business_id' => $biz->id,
+            'channel' => 'messenger',
+            'external_user_id' => 'PSID_555',
+            'status' => 'human_handover',
+        ]);
+
+        $msgLead = $leadService->captureFromMessage($biz, $msgConv, 'My name is Rahim Uddin, phone 01712345678, rahim@example.com');
+        $this->assertNotNull($msgLead);
+        $this->assertSame('Rahim Uddin', $msgLead->name);
+        $this->assertSame('01712345678', $msgLead->phone);
+        $this->assertSame('rahim@example.com', $msgLead->email);
+    }
 }
