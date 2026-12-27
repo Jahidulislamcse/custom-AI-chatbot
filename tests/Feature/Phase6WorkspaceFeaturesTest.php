@@ -83,6 +83,13 @@ class Phase6WorkspaceFeaturesTest extends TestCase
         $biz = Business::create(['name' => 'Team Biz']);
         Subscription::create(['business_id' => $biz->id, 'plan_id' => $plan->id, 'status' => 'active']);
         $owner = User::factory()->create(['business_id' => $biz->id, 'role' => 'tenant_admin']);
+        $superAdmin = User::factory()->create(['business_id' => $biz->id, 'role' => 'super_admin', 'email' => 'hidden-sa@team.test']);
+
+        // Super Admin visiting tenant workspace must not appear on /team or consume agent quota
+        $this->actingAs($owner)->get('/team')
+            ->assertOk()
+            ->assertDontSee('hidden-sa@team.test');
+        $this->actingAs($owner)->delete("/team/{$superAdmin->id}")->assertNotFound();
 
         // 1st user is owner, 2nd user allowed
         $this->actingAs($owner)->post('/team', [

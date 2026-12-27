@@ -17,6 +17,7 @@ class TeamController extends Controller
     {
         $business = $request->user()->business;
         $members = User::where('business_id', $business->id)
+            ->where('role', '!=', 'super_admin')
             ->orderBy('role')
             ->orderBy('name')
             ->get(['id', 'name', 'email', 'role', 'created_at']);
@@ -55,7 +56,9 @@ class TeamController extends Controller
 
     public function destroy(Request $request, int $id): RedirectResponse
     {
-        $member = User::where('business_id', $request->user()->business_id)->findOrFail($id);
+        $member = User::where('business_id', $request->user()->business_id)
+            ->where('role', '!=', 'super_admin')
+            ->findOrFail($id);
 
         if ($member->id === $request->user()->id) {
             return back()->withErrors(['team' => 'You cannot delete your own account here.']);

@@ -49,7 +49,9 @@ class QuotaService
             return false;
         }
 
-        $count = User::where('business_id', $business->id)->count();
+        $count = User::where('business_id', $business->id)
+            ->where('role', '!=', 'super_admin')
+            ->count();
 
         return $count < $subscription->plan->max_agents;
     }
