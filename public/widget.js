@@ -24,9 +24,14 @@
   wrap.style.cssText = "position:fixed;bottom:20px;right:20px;z-index:999999;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;";
   document.body.appendChild(wrap);
 
+  var chatIconSvg = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>';
+  var closeIconSvg = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+
   var btn = document.createElement("button");
-  btn.textContent = "Chat";
-  btn.style.cssText = "width:58px;height:58px;border-radius:999px;border:none;color:#fff;font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 10px 25px rgba(15,23,42,0.25);background:" + cfg.color + ";";
+  btn.type = "button";
+  btn.setAttribute("aria-label", "Open chat");
+  btn.innerHTML = chatIconSvg;
+  btn.style.cssText = "width:58px;height:58px;border-radius:999px;border:none;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 25px rgba(15,23,42,0.25);background:" + cfg.color + ";transition:transform 0.15s ease;";
   wrap.appendChild(btn);
 
   var box = document.createElement("div");
@@ -108,6 +113,8 @@
   btn.addEventListener("click", function () {
     isOpen = !isOpen;
     box.style.display = isOpen ? "flex" : "none";
+    btn.innerHTML = isOpen ? closeIconSvg : chatIconSvg;
+    btn.setAttribute("aria-label", isOpen ? "Close chat" : "Open chat");
     if (isOpen && msgsEl.children.length === 0) initSession();
   });
 
