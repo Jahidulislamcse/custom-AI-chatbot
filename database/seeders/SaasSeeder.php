@@ -78,7 +78,7 @@ class SaasSeeder extends Seeder
                 'system_prompt' => 'You are a helpful AI assistant for Demo Business Ltd.',
                 'welcome_message' => 'Hello! Welcome to Demo Business Ltd. How can I help you?',
                 'fallback_message' => 'Sorry, I could not process that right now. Connecting you to a human agent.',
-                'widget_title' => 'Demo Support',
+                'widget_title' => 'Support',
                 'widget_color' => '#0ea5e9',
             ]
         );
