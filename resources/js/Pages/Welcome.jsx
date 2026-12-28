@@ -33,11 +33,14 @@ export default function Welcome({ auth, plans = [], sliders = [], demoWidgetKey 
     const [activeChannel, setActiveChannel] = useState('web');
     const [yearly, setYearly] = useState(false);
     const [slideIdx, setSlideIdx] = useState(0);
+    const [contactForm, setContactForm] = useState({ name: '', email: '', phone: '', subject: '', message: '' });
+    const [contactBusy, setContactBusy] = useState(false);
+    const [contactStatus, setContactStatus] = useState(null);
 
     useEffect(() => {
         if (!demoWidgetKey) return;
         const script = document.createElement('script');
-        script.src = `${window.location.origin}/widget.js`;
+        script.src = `${window.location.origin}/widget.js?v=3`;
         script.setAttribute('data-key', demoWidgetKey);
         script.async = true;
         document.body.appendChild(script);
@@ -47,6 +50,31 @@ export default function Welcome({ auth, plans = [], sliders = [], demoWidgetKey 
             document.getElementById('chatbot-saas-widget-root')?.remove();
         };
     }, [demoWidgetKey]);
+
+    const submitContact = async (e) => {
+        e.preventDefault();
+        if (!demoWidgetKey || contactBusy) return;
+        setContactBusy(true);
+        setContactStatus(null);
+        try {
+            const res = await fetch(`${window.location.origin}/api/widget/${demoWidgetKey}/contact`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                body: JSON.stringify(contactForm),
+            });
+            const payload = await res.json();
+            if (res.ok && payload.ok) {
+                setContactStatus({ ok: true, text: payload.message || 'Thank you! Your message has been received.' });
+                setContactForm({ name: '', email: '', phone: '', subject: '', message: '' });
+            } else {
+                setContactStatus({ ok: false, text: payload?.message || 'Could not send message. Please try again.' });
+            }
+        } catch {
+            setContactStatus({ ok: false, text: 'Network error. Please try again.' });
+        } finally {
+            setContactBusy(false);
+        }
+    };
 
     const activeSliders = sliders.length > 0 ? sliders : [
         {
@@ -263,6 +291,68 @@ export default function Welcome({ auth, plans = [], sliders = [], demoWidgetKey 
                         })}
                     </div>
                 </section>
+
+                {demoWidgetKey && (
+                    <section id="contact" className="max-w-3xl mx-auto px-6 pb-20 pt-4">
+                        <div className="card-3d p-6 sm:p-8">
+                            <h2 className="text-2xl font-black text-slate-900 mb-1">Contact Us</h2>
+                            <p className="text-xs text-slate-600 mb-5">
+                                Send a message directly to our Live Inbox &amp; Lead CRM.
+                            </p>
+                            {contactStatus && (
+                                <div className={`mb-4 px-4 py-3 rounded-xl text-xs font-bold border ${contactStatus.ok ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-rose-50 border-rose-200 text-rose-700'}`}>
+                                    {contactStatus.text}
+                                </div>
+                            )}
+                            <form onSubmit={submitContact} className="space-y-3.5">
+                                <div className="grid sm:grid-cols-2 gap-3.5">
+                                    <input
+                                        type="text"
+                                        required
+                                        value={contactForm.name}
+                                        onChange={(e) => setContactForm({ ...contactForm, name: e.target.value })}
+                                        placeholder="Your Name *"
+                                        className="input-3d"
+                                    />
+                                    <input
+                                        type="email"
+                                        value={contactForm.email}
+                                        onChange={(e) => setContactForm({ ...contactForm, email: e.target.value })}
+                                        placeholder="Email Address"
+                                        className="input-3d"
+                                    />
+                                </div>
+                                <div className="grid sm:grid-cols-2 gap-3.5">
+                                    <input
+                                        type="text"
+                                        value={contactForm.phone}
+                                        onChange={(e) => setContactForm({ ...contactForm, phone: e.target.value })}
+                                        placeholder="Phone Number"
+                                        className="input-3d"
+                                    />
+                                    <input
+                                        type="text"
+                                        value={contactForm.subject}
+                                        onChange={(e) => setContactForm({ ...contactForm, subject: e.target.value })}
+                                        placeholder="Subject"
+                                        className="input-3d"
+                                    />
+                                </div>
+                                <textarea
+                                    rows={3}
+                                    required
+                                    value={contactForm.message}
+                                    onChange={(e) => setContactForm({ ...contactForm, message: e.target.value })}
+                                    placeholder="How can we help you? *"
+                                    className="input-3d"
+                                />
+                                <button type="submit" disabled={contactBusy} className="btn-3d px-6 py-2.5 text-sm disabled:opacity-50">
+                                    {contactBusy ? 'Sending...' : 'Send Message'}
+                                </button>
+                            </form>
+                        </div>
+                    </section>
+                )}
             </div>
         </>
     );
