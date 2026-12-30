@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import AppShell from '@/Layouts/AppShell';
 
 const STATUS_BADGE = {
@@ -105,7 +105,16 @@ export default function KbManager({ sources = [], brands = [], selectedBrandId =
                         )}
 
                         <form onSubmit={submitSource} className="space-y-4">
-                            {brands.length > 0 && (
+                            {brands.length === 0 ? (
+                                <div className="p-4 rounded-xl bg-amber-50 border border-amber-300 flex flex-wrap items-center justify-between gap-3">
+                                    <div className="text-xs font-bold text-amber-900">
+                                        No Business created yet. Please add a Business first (and assign its WhatsApp, Instagram, or Facebook Page) before training your Knowledge Base.
+                                    </div>
+                                    <Link href={route('businesses.index')} className="btn-3d px-3.5 py-1.5 text-xs shrink-0">
+                                        + Create Business →
+                                    </Link>
+                                </div>
+                            ) : (
                                 <div className="p-3.5 rounded-xl bg-sky-50 border border-sky-200 space-y-1.5">
                                     <label className="block text-xs font-extrabold text-slate-800">
                                         1. Select Business (trains all WhatsApp, Instagram &amp; Pages under this Business at once)
@@ -114,8 +123,9 @@ export default function KbManager({ sources = [], brands = [], selectedBrandId =
                                         value={data.tenant_brand_id}
                                         onChange={(e) => setData('tenant_brand_id', e.target.value)}
                                         className="input-3d text-xs font-bold"
+                                        required
                                     >
-                                        <option value="">All Businesses (Shared Knowledge)</option>
+                                        <option value="">-- Select a Business --</option>
                                         {brands.map((b) => (
                                             <option key={b.id} value={b.id}>{b.name}</option>
                                         ))}
@@ -233,7 +243,7 @@ export default function KbManager({ sources = [], brands = [], selectedBrandId =
 
                             {Object.keys(errors).length > 0 && <div className="text-xs font-bold text-rose-600">{Object.values(errors).join(' ')}</div>}
 
-                            <button type="submit" disabled={processing || !canAdd} className="btn-3d px-5 py-2.5 text-sm disabled:opacity-50">
+                            <button type="submit" disabled={processing || !canAdd || brands.length === 0 || !data.tenant_brand_id} className="btn-3d px-5 py-2.5 text-sm disabled:opacity-50">
                                 {processing ? 'Uploading & Indexing...' : 'Save & Index Source'}
                             </button>
                         </form>
