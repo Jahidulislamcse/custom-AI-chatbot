@@ -8,9 +8,10 @@ const STATUS_BADGE = {
     failed: 'bg-rose-100 text-rose-700 border-rose-200',
 };
 
-export default function KbManager({ sources = [], connections = [], canAdd = true }) {
+export default function KbManager({ sources = [], brands = [], selectedBrandId = null, connections = [], canAdd = true }) {
     const [sourceType, setSourceType] = useState('faq');
     const [testQuestion, setTestQuestion] = useState('');
+    const [testBrandId, setTestBrandId] = useState(selectedBrandId ? String(selectedBrandId) : '');
     const [testChannelId, setTestChannelId] = useState('');
     const [testResult, setTestResult] = useState(null);
     const [testing, setTesting] = useState(false);
@@ -21,6 +22,7 @@ export default function KbManager({ sources = [], connections = [], canAdd = tru
         faqs: [{ question: '', answer: '' }],
         content: '',
         file: null,
+        tenant_brand_id: selectedBrandId ? String(selectedBrandId) : '',
         target_connection_ids: [],
     });
 
@@ -70,6 +72,7 @@ export default function KbManager({ sources = [], connections = [], canAdd = tru
         try {
             const res = await window.axios.post(route('kb.playground'), {
                 question: testQuestion,
+                tenant_brand_id: testBrandId ? Number(testBrandId) : null,
                 channel_connection_id: testChannelId ? Number(testChannelId) : null,
             });
             setTestResult(res.data);
@@ -113,6 +116,24 @@ export default function KbManager({ sources = [], connections = [], canAdd = tru
                         )}
 
                         <form onSubmit={submitSource} className="space-y-4">
+                            {brands.length > 0 && (
+                                <div className="p-3.5 rounded-xl bg-sky-50 border border-sky-200 space-y-1.5">
+                                    <label className="block text-xs font-extrabold text-slate-800">
+                                        1. Select Business (trains all WhatsApp, Instagram &amp; Pages under this Business at once)
+                                    </label>
+                                    <select
+                                        value={data.tenant_brand_id}
+                                        onChange={(e) => setData('tenant_brand_id', e.target.value)}
+                                        className="input-3d text-xs font-bold"
+                                    >
+                                        <option value="">All Businesses (Shared Knowledge)</option>
+                                        {brands.map((b) => (
+                                            <option key={b.id} value={b.id}>{b.name}</option>
+                                        ))}
+                                    </select>
+                                </div>
+                            )}
+
                             <div>
                                 <label className="block text-sm font-bold text-slate-700 mb-1">Source Title</label>
                                 <input
@@ -287,14 +308,16 @@ export default function KbManager({ sources = [], connections = [], canAdd = tru
                                             <div className="text-xs text-slate-500 mt-1">
                                                 {s.chunks_count ?? 0} indexed chunks •{' '}
                                                 <span className="font-bold text-sky-700">
-                                                    {!s.target_connection_ids || s.target_connection_ids.length === 0
-                                                        ? 'All Channels'
-                                                        : s.target_connection_ids
-                                                              .map((cid) => {
-                                                                  const found = connections.find((c) => c.id === cid);
-                                                                  return found ? connectionLabel(found) : `#${cid}`;
-                                                              })
-                                                              .join(', ')}
+                                                    {s.brand?.name
+                                                        ? `Business: ${s.brand.name}`
+                                                        : (!s.target_connection_ids || s.target_connection_ids.length === 0
+                                                            ? 'All Businesses / Channels'
+                                                            : s.target_connection_ids
+                                                                  .map((cid) => {
+                                                                      const found = connections.find((c) => c.id === cid);
+                                                                      return found ? connectionLabel(found) : `#${cid}`;
+                                                                  })
+                                                                  .join(', '))}
                                                 </span>
                                             </div>
                                             {s.error_message && <div className="text-xs text-rose-600 mt-1">{s.error_message}</div>}
@@ -329,6 +352,18 @@ export default function KbManager({ sources = [], connections = [], canAdd = tru
                         <p className="text-xs text-slate-500 mb-4">Verify which KB chunks are retrieved and how your bot replies.</p>
 
                         <form onSubmit={runPlayground} className="space-y-3 mb-4">
+                            {brands.length > 0 && (
+                                <select
+                                    value={testBrandId}
+                                    onChange={(e) => setTestBrandId(e.target.value)}
+                                    className="input-3d text-xs font-bold"
+                                >
+                                    <option value="">All Businesses</option>
+                                    {brands.map((b) => (
+                                        <option key={b.id} value={b.id}>Business: {b.name}</option>
+                                    ))}
+                                </select>
+                            )}
                             {connections.length > 0 && (
                                 <select
                                     value={testChannelId}

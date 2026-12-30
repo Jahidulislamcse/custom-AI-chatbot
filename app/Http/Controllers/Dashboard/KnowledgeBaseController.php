@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Jobs\IndexKnowledgeSourceJob;
 use App\Models\ChannelConnection;
 use App\Models\KnowledgeSource;
+use App\Models\TenantBrand;
 use App\Services\Ai\AiChatService;
 use App\Services\Billing\QuotaService;
 use App\Services\KnowledgeBase\KnowledgeBaseService;
@@ -25,13 +26,16 @@ class KnowledgeBaseController extends Controller
     public function index(Request $request, QuotaService $quota): Response
     {
         $business = $request->user()->business;
-        $sources = KnowledgeSource::withCount('chunks')->latest('id')->get();
+        $sources = KnowledgeSource::with(['brand:id,name'])->withCount('chunks')->latest('id')->get();
+        $brands = TenantBrand::orderBy('name')->get(['id', 'name']);
         $connections = ChannelConnection::orderBy('channel')
             ->orderBy('account_name')
-            ->get(['id', 'channel', 'account_name', 'external_account_id', 'is_active']);
+            ->get(['id', 'tenant_brand_id', 'channel', 'account_name', 'external_account_id', 'is_active']);
 
         return Inertia::render('KnowledgeBase/KbManager', [
             'sources' => $sources,
+            'brands' => $brands,
+            'selectedBrandId' => $request->integer('brand_id') ?: null,
             'connections' => $connections,
             'canAdd' => $quota->canAddKnowledgeSource($business),
         ]);
@@ -54,10 +58,19 @@ class KnowledgeBaseController extends Controller
             'faqs' => ['nullable', 'array', 'min:1'],
             'faqs.*.question' => ['required_with:faqs', 'string', 'max:1000'],
             'faqs.*.answer' => ['required_with:faqs', 'string', 'max:10000'],
+            'tenant_brand_id' => ['nullable', 'integer'],
             'target_connection_ids' => ['nullable', 'array'],
             'target_connection_ids.*' => ['integer'],
             'file' => ['nullable', 'file', 'extensions:pdf,doc,docx', 'max:10240'],
         ]);
+
+        $tenantBrandId = null;
+        if (! empty($data['tenant_brand_id'])) {
+            $tenantBrandId = TenantBrand::where('business_id', $business->id)
+                ->where('id', (int) $data['tenant_brand_id'])
+                ->value('id');
+            $tenantBrandId = $tenantBrandId ? (int) $tenantBrandId : null;
+        }
 
         $targetIds = null;
         if (! empty($data['target_connection_ids'])) {
@@ -95,6 +108,7 @@ class KnowledgeBaseController extends Controller
 
         $source = KnowledgeSource::create([
             'business_id' => $business->id,
+            'tenant_brand_id' => $tenantBrandId,
             'type' => $data['type'],
             'title' => $data['title'],
             'content' => $content,
@@ -142,12 +156,14 @@ class KnowledgeBaseController extends Controller
         $data = $request->validate([
             'question' => ['required', 'string', 'max:1000'],
             'channel_connection_id' => ['nullable', 'integer'],
+            'tenant_brand_id' => ['nullable', 'integer'],
         ]);
 
         $business = $request->user()->business;
         $settings = $settingsService->forBusiness($business);
         $channelConnectionId = ! empty($data['channel_connection_id']) ? (int) $data['channel_connection_id'] : null;
-        $chunks = $kbService->retrieveContext($business, $data['question'], 4, $channelConnectionId);
+        $tenantBrandId = ! empty($data['tenant_brand_id']) ? (int) $data['tenant_brand_id'] : null;
+        $chunks = $kbService->retrieveContext($business, $data['question'], 4, $channelConnectionId, $tenantBrandId);
 
         $contextBlock = collect($chunks)->pluck('chunk_text')->implode("\n---\n");
         $prompt = ($settings->system_prompt ?: "You are a helpful assistant for {$business->name}.")

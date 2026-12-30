@@ -4,6 +4,7 @@ namespace App\Services\Billing;
 
 use App\Models\Business;
 use App\Models\KnowledgeSource;
+use App\Models\TenantBrand;
 use App\Models\UsageLog;
 use App\Models\User;
 
@@ -54,5 +55,22 @@ class QuotaService
             ->count();
 
         return $count < $subscription->plan->max_agents;
+    }
+
+    public function maxBusinesses(Business $business): int
+    {
+        $subscription = $business->activeSubscription()->with('plan')->first();
+
+        return (int) ($subscription?->plan?->max_businesses ?? 2);
+    }
+
+    public function canAddBusiness(Business $business): bool
+    {
+        $limit = $this->maxBusinesses($business);
+        $count = TenantBrand::withoutGlobalScope('business')
+            ->where('business_id', $business->id)
+            ->count();
+
+        return $count < $limit;
     }
 }

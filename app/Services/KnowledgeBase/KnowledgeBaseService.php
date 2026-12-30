@@ -19,10 +19,10 @@ class KnowledgeBaseService
      *
      * @return array<int, array{chunk_text: string, score: float, source_id: int}>
      */
-    public function retrieveContext(Business $business, string $query, int $topK = 4, ?int $channelConnectionId = null): array
+    public function retrieveContext(Business $business, string $query, int $topK = 4, ?int $channelConnectionId = null, ?int $tenantBrandId = null): array
     {
         $embed = $this->ai->embed($business, $query);
 
-        return $this->vectorStore->search($business, $embed['vector'], $topK, $channelConnectionId);
+        return $this->vectorStore->search($business, $embed['vector'], $topK, $channelConnectionId, $tenantBrandId);
     }
 }

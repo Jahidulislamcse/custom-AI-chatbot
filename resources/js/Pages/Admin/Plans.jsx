@@ -13,6 +13,7 @@ export default function Plans({ plans = [] }) {
         monthly_message_limit: 1000,
         max_kb_sources: 5,
         max_agents: 2,
+        max_businesses: 2,
         features_text: 'Website Chat Widget\nFacebook Messenger & IG\n24/7 AI Auto-Replies',
         is_popular: false,
     });
@@ -24,6 +25,7 @@ export default function Plans({ plans = [] }) {
         monthly_message_limit: 1000,
         max_kb_sources: 5,
         max_agents: 2,
+        max_businesses: 2,
         features_text: '',
         is_popular: false,
         is_active: true,
@@ -49,6 +51,7 @@ export default function Plans({ plans = [] }) {
             monthly_message_limit: p.monthly_message_limit,
             max_kb_sources: p.max_kb_sources,
             max_agents: p.max_agents,
+            max_businesses: p.max_businesses || 2,
             features_text: (p.features_json || []).join('\n'),
             is_popular: !!p.is_popular,
             is_active: !!p.is_active,
@@ -114,6 +117,10 @@ export default function Plans({ plans = [] }) {
                             <label className="block text-xs font-bold text-slate-700 mb-1">Max Agents</label>
                             <input type="number" value={data.max_agents} onChange={(e) => setData('max_agents', Number(e.target.value))} className="input-3d" required />
                         </div>
+                        <div className="col-span-2">
+                            <label className="block text-xs font-bold text-slate-700 mb-1">Max Businesses (My Businesses Limit)</label>
+                            <input type="number" min="1" value={data.max_businesses} onChange={(e) => setData('max_businesses', Number(e.target.value))} className="input-3d" required />
+                        </div>
                     </div>
                     <div>
                         <label className="block text-xs font-bold text-slate-700 mb-1">Feature Highlights (one per line)</label>
@@ -140,6 +147,7 @@ export default function Plans({ plans = [] }) {
                                         <input type="number" value={editForm.data.monthly_message_limit} onChange={(e) => editForm.setData('monthly_message_limit', Number(e.target.value))} className="input-3d text-xs" placeholder="Msgs" />
                                         <input type="number" value={editForm.data.max_kb_sources} onChange={(e) => editForm.setData('max_kb_sources', Number(e.target.value))} className="input-3d text-xs" placeholder="KB" />
                                         <input type="number" value={editForm.data.max_agents} onChange={(e) => editForm.setData('max_agents', Number(e.target.value))} className="input-3d text-xs" placeholder="Agents" />
+                                        <input type="number" min="1" value={editForm.data.max_businesses} onChange={(e) => editForm.setData('max_businesses', Number(e.target.value))} className="input-3d text-xs col-span-2" placeholder="Max Businesses" />
                                     </div>
                                     <textarea rows={3} value={editForm.data.features_text} onChange={(e) => editForm.setData('features_text', e.target.value)} placeholder="One feature per line" className="input-3d text-xs" />
                                     <div className="flex flex-wrap gap-4">
@@ -177,6 +185,7 @@ export default function Plans({ plans = [] }) {
                                             <li>• <strong>{Number(p.monthly_message_limit).toLocaleString()}</strong> monthly AI replies</li>
                                             <li>• <strong>{p.max_kb_sources}</strong> Knowledge Base sources</li>
                                             <li>• <strong>{p.max_agents}</strong> Human Support Agents</li>
+                                            <li>• <strong>{p.max_businesses || 2}</strong> Businesses (Sub-Brands)</li>
                                             {(p.features_json || []).map((f, i) => (
                                                 <li key={i} className="text-emerald-700 font-semibold">✓ {f}</li>
                                             ))}

@@ -46,6 +46,7 @@ export default function AppShell({ title, subtitle, fullWidth = false, children 
     ];
 
     const adminNav = [
+        { name: 'My Businesses', routeName: 'businesses.index', icon: ICONS.tenants, active: route().current('businesses.*') },
         { name: 'Team & Agents', routeName: 'team.index', icon: ICONS.team, active: route().current('team.*') },
         { name: 'Settings', routeName: 'settings.index', icon: ICONS.settings, active: route().current('settings.*') },
         { name: 'Billing & Plan', routeName: 'billing.index', icon: ICONS.billing, active: route().current('billing.*') },

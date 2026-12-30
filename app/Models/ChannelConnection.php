@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\BelongsToBusiness;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ChannelConnection extends Model
 {
@@ -11,6 +12,7 @@ class ChannelConnection extends Model
 
     protected $fillable = [
         'business_id',
+        'tenant_brand_id',
         'channel',
         'external_account_id',
         'account_name',
@@ -28,6 +30,11 @@ class ChannelConnection extends Model
             'access_token' => 'encrypted',
             'is_active' => 'boolean',
         ];
+    }
+
+    public function brand(): BelongsTo
+    {
+        return $this->belongsTo(TenantBrand::class, 'tenant_brand_id');
     }
 
     /**

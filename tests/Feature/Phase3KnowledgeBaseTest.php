@@ -208,4 +208,99 @@ class Phase3KnowledgeBaseTest extends TestCase
             $this->assertStringNotContainsString('Brand A', $c['chunk_text']);
         }
     }
+
+    public function test_tenant_businesses_enforce_plan_limit_and_scope_channels_and_kb(): void
+    {
+        $plan = Plan::create([
+            'name' => 'Starter 2 Biz',
+            'slug' => 'starter-2-biz',
+            'price_bdt' => 1500,
+            'monthly_message_limit' => 1000,
+            'max_kb_sources' => 20,
+            'max_agents' => 2,
+            'max_businesses' => 2,
+        ]);
+        $biz = Business::create(['name' => 'Tenant Account']);
+        Subscription::create(['business_id' => $biz->id, 'plan_id' => $plan->id, 'status' => 'active']);
+        $owner = User::factory()->create(['business_id' => $biz->id, 'role' => 'tenant_admin']);
+
+        $fb1 = \App\Models\ChannelConnection::create([
+            'business_id' => $biz->id,
+            'channel' => 'messenger',
+            'external_account_id' => 'FB_1',
+            'account_name' => 'Shop One FB',
+            'access_token' => 't1',
+            'is_active' => true,
+        ]);
+        $wa1 = \App\Models\ChannelConnection::create([
+            'business_id' => $biz->id,
+            'channel' => 'whatsapp',
+            'external_account_id' => 'WA_1',
+            'account_name' => 'Shop One WA',
+            'access_token' => 't2',
+            'is_active' => true,
+        ]);
+        $ig2 = \App\Models\ChannelConnection::create([
+            'business_id' => $biz->id,
+            'channel' => 'instagram',
+            'external_account_id' => 'IG_2',
+            'account_name' => 'Clinic Two IG',
+            'access_token' => 't3',
+            'is_active' => true,
+        ]);
+
+        // Create Business 1 (with FB1 + WA1) and Business 2 (with IG2)
+        $this->actingAs($owner)->post('/businesses', [
+            'name' => 'Shop One',
+            'channel_ids' => [$fb1->id, $wa1->id],
+        ])->assertRedirect();
+
+        $this->actingAs($owner)->post('/businesses', [
+            'name' => 'Clinic Two',
+            'channel_ids' => [$ig2->id],
+        ])->assertRedirect();
+
+        // 3rd Business blocked by max_businesses = 2
+        $this->actingAs($owner)->post('/businesses', [
+            'name' => 'Blocked Third',
+        ])->assertSessionHasErrors('quota');
+
+        $brand1 = \App\Models\TenantBrand::where('business_id', $biz->id)->where('name', 'Shop One')->firstOrFail();
+        $brand2 = \App\Models\TenantBrand::where('business_id', $biz->id)->where('name', 'Clinic Two')->firstOrFail();
+
+        // Train KB for Business 1 and Business 2 separately
+        $this->actingAs($owner)->post('/knowledge-base', [
+            'type' => 'text',
+            'title' => 'Shop One Catalog',
+            'content' => 'Shop One sells leather jackets for 4500 BDT.',
+            'tenant_brand_id' => $brand1->id,
+        ])->assertRedirect();
+
+        $this->actingAs($owner)->post('/knowledge-base', [
+            'type' => 'text',
+            'title' => 'Clinic Two Services',
+            'content' => 'Clinic Two offers dental scaling for 1200 BDT.',
+            'tenant_brand_id' => $brand2->id,
+        ])->assertRedirect();
+
+        $kb = app(KnowledgeBaseService::class);
+
+        // Both FB1 and WA1 under Business 1 receive Shop One KB, never Clinic Two
+        foreach ([$fb1->id, $wa1->id] as $cid) {
+            $res = $kb->retrieveContext($biz, 'leather jacket', 4, $cid);
+            $this->assertNotEmpty($res);
+            $this->assertStringContainsString('Shop One', $res[0]['chunk_text']);
+            foreach ($res as $c) {
+                $this->assertStringNotContainsString('Clinic Two', $c['chunk_text']);
+            }
+        }
+
+        // IG2 under Business 2 receives Clinic Two KB, never Shop One
+        $res2 = $kb->retrieveContext($biz, 'dental scaling', 4, $ig2->id);
+        $this->assertNotEmpty($res2);
+        $this->assertStringContainsString('Clinic Two', $res2[0]['chunk_text']);
+        foreach ($res2 as $c) {
+            $this->assertStringNotContainsString('Shop One', $c['chunk_text']);
+        }
+    }
 }

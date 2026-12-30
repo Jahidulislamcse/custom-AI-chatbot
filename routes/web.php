@@ -10,6 +10,7 @@ use App\Http\Controllers\Dashboard\LeadController;
 use App\Http\Controllers\Dashboard\MetaOAuthController;
 use App\Http\Controllers\Dashboard\NotificationController;
 use App\Http\Controllers\Dashboard\TeamController;
+use App\Http\Controllers\Dashboard\TenantBrandController;
 use App\Http\Controllers\Dashboard\WorkspacePageController;
 use App\Http\Controllers\ProfileController;
 use App\Models\Business;
@@ -74,6 +75,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Tenant Admin & Super Admin only
         Route::middleware('role:tenant_admin,super_admin')->group(function () {
+            Route::get('/businesses', [TenantBrandController::class, 'index'])->name('businesses.index');
+            Route::post('/businesses', [TenantBrandController::class, 'store'])->name('businesses.store');
+            Route::put('/businesses/{id}', [TenantBrandController::class, 'update'])->name('businesses.update');
+            Route::delete('/businesses/{id}', [TenantBrandController::class, 'destroy'])->name('businesses.destroy');
             Route::get('/team', [TeamController::class, 'index'])->name('team.index');
             Route::post('/team', [TeamController::class, 'store'])->name('team.store');
             Route::delete('/team/{id}', [TeamController::class, 'destroy'])->name('team.destroy');

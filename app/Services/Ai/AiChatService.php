@@ -54,10 +54,10 @@ class AiChatService
 
         $channelBrandLine = '';
         if ($conversation->channel_connection_id) {
-            $channelConn = $conversation->channelConnection()->withoutGlobalScope('business')->first();
+            $channelConn = $conversation->channelConnection()->withoutGlobalScope('business')->with('brand')->first();
             if ($channelConn) {
-                $brandLabel = $channelConn->account_name ?: strtoupper($channelConn->channel);
-                $channelBrandLine = "\nActive Channel / Brand: {$brandLabel} ({$channelConn->channel}). Answer strictly for this brand/channel.";
+                $brandLabel = $channelConn->brand?->name ?: ($channelConn->account_name ?: strtoupper($channelConn->channel));
+                $channelBrandLine = "\nActive Business / Brand: {$brandLabel} ({$channelConn->channel}). Answer strictly for this business.";
             }
         }
 

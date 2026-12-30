@@ -4,6 +4,7 @@ namespace App\Services\KnowledgeBase;
 
 use App\Contracts\VectorStoreInterface;
 use App\Models\Business;
+use App\Models\ChannelConnection;
 use App\Models\KnowledgeChunk;
 use App\Models\KnowledgeSource;
 
@@ -31,22 +32,34 @@ class DatabaseVectorStore implements VectorStoreInterface
             ->delete();
     }
 
-    public function search(Business $business, array $queryVector, int $topK = 4, ?int $channelConnectionId = null): array
+    public function search(Business $business, array $queryVector, int $topK = 4, ?int $channelConnectionId = null, ?int $tenantBrandId = null): array
     {
+        if ($channelConnectionId !== null && $tenantBrandId === null) {
+            $tenantBrandId = ChannelConnection::withoutGlobalScope('business')
+                ->where('id', $channelConnectionId)
+                ->value('tenant_brand_id');
+            $tenantBrandId = $tenantBrandId ? (int) $tenantBrandId : null;
+        }
+
         $query = KnowledgeChunk::withoutGlobalScope('business')
             ->where('business_id', $business->id);
 
-        if ($channelConnectionId !== null) {
+        if ($channelConnectionId !== null || $tenantBrandId !== null) {
             $allowedSourceIds = KnowledgeSource::withoutGlobalScope('business')
                 ->where('business_id', $business->id)
-                ->get(['id', 'target_connection_ids'])
-                ->filter(function (KnowledgeSource $src) use ($channelConnectionId) {
-                    $targets = $src->target_connection_ids;
-                    if (empty($targets)) {
-                        return true;
+                ->get(['id', 'tenant_brand_id', 'target_connection_ids'])
+                ->filter(function (KnowledgeSource $src) use ($channelConnectionId, $tenantBrandId) {
+                    if ($src->tenant_brand_id !== null) {
+                        return $tenantBrandId !== null && (int) $src->tenant_brand_id === $tenantBrandId;
                     }
 
-                    return in_array($channelConnectionId, array_map('intval', $targets), true);
+                    $targets = $src->target_connection_ids;
+                    if (! empty($targets)) {
+                        return $channelConnectionId !== null
+                            && in_array($channelConnectionId, array_map('intval', $targets), true);
+                    }
+
+                    return true;
                 })
                 ->pluck('id')
                 ->all();

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\BelongsToBusiness;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class KnowledgeSource extends Model
@@ -12,6 +13,7 @@ class KnowledgeSource extends Model
 
     protected $fillable = [
         'business_id',
+        'tenant_brand_id',
         'type',
         'title',
         'content',
@@ -26,6 +28,11 @@ class KnowledgeSource extends Model
         return [
             'target_connection_ids' => 'array',
         ];
+    }
+
+    public function brand(): BelongsTo
+    {
+        return $this->belongsTo(TenantBrand::class, 'tenant_brand_id');
     }
 
     public function chunks(): HasMany

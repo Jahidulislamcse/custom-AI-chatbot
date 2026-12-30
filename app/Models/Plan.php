@@ -15,6 +15,7 @@ class Plan extends Model
         'monthly_message_limit',
         'max_kb_sources',
         'max_agents',
+        'max_businesses',
         'features_json',
         'is_active',
         'is_popular',
