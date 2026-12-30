@@ -29,4 +29,28 @@ class ChannelConnection extends Model
             'is_active' => 'boolean',
         ];
     }
+
+    /**
+     * Resolve the exact active channel connection for a conversation, falling back to first active channel.
+     */
+    public static function resolveForConversation(Conversation $conversation, string $channel): ?self
+    {
+        if ($conversation->channel_connection_id) {
+            $exact = self::withoutGlobalScope('business')
+                ->where('id', $conversation->channel_connection_id)
+                ->where('business_id', $conversation->business_id)
+                ->where('is_active', true)
+                ->first();
+
+            if ($exact) {
+                return $exact;
+            }
+        }
+
+        return self::withoutGlobalScope('business')
+            ->where('business_id', $conversation->business_id)
+            ->where('channel', $channel)
+            ->where('is_active', true)
+            ->first();
+    }
 }

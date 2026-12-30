@@ -6,6 +6,7 @@ use App\Contracts\AiProviderInterface;
 use App\Contracts\VectorStoreInterface;
 use App\Http\Controllers\Controller;
 use App\Jobs\IndexKnowledgeSourceJob;
+use App\Models\ChannelConnection;
 use App\Models\KnowledgeSource;
 use App\Services\Ai\AiChatService;
 use App\Services\Billing\QuotaService;
@@ -25,9 +26,13 @@ class KnowledgeBaseController extends Controller
     {
         $business = $request->user()->business;
         $sources = KnowledgeSource::withCount('chunks')->latest('id')->get();
+        $connections = ChannelConnection::orderBy('channel')
+            ->orderBy('account_name')
+            ->get(['id', 'channel', 'account_name', 'external_account_id', 'is_active']);
 
         return Inertia::render('KnowledgeBase/KbManager', [
             'sources' => $sources,
+            'connections' => $connections,
             'canAdd' => $quota->canAddKnowledgeSource($business),
         ]);
     }
@@ -49,8 +54,21 @@ class KnowledgeBaseController extends Controller
             'faqs' => ['nullable', 'array', 'min:1'],
             'faqs.*.question' => ['required_with:faqs', 'string', 'max:1000'],
             'faqs.*.answer' => ['required_with:faqs', 'string', 'max:10000'],
+            'target_connection_ids' => ['nullable', 'array'],
+            'target_connection_ids.*' => ['integer'],
             'file' => ['nullable', 'file', 'extensions:pdf,doc,docx', 'max:10240'],
         ]);
+
+        $targetIds = null;
+        if (! empty($data['target_connection_ids'])) {
+            $validIds = ChannelConnection::where('business_id', $business->id)
+                ->whereIn('id', array_map('intval', $data['target_connection_ids']))
+                ->pluck('id')
+                ->map(fn ($id) => (int) $id)
+                ->values()
+                ->all();
+            $targetIds = ! empty($validIds) ? $validIds : null;
+        }
 
         $filePath = null;
         $content = $data['content'] ?? '';
@@ -81,6 +99,7 @@ class KnowledgeBaseController extends Controller
             'title' => $data['title'],
             'content' => $content,
             'file_path' => $filePath,
+            'target_connection_ids' => $targetIds,
             'status' => 'pending',
         ]);
 
@@ -122,11 +141,13 @@ class KnowledgeBaseController extends Controller
     ): JsonResponse {
         $data = $request->validate([
             'question' => ['required', 'string', 'max:1000'],
+            'channel_connection_id' => ['nullable', 'integer'],
         ]);
 
         $business = $request->user()->business;
         $settings = $settingsService->forBusiness($business);
-        $chunks = $kbService->retrieveContext($business, $data['question'], 4);
+        $channelConnectionId = ! empty($data['channel_connection_id']) ? (int) $data['channel_connection_id'] : null;
+        $chunks = $kbService->retrieveContext($business, $data['question'], 4, $channelConnectionId);
 
         $contextBlock = collect($chunks)->pluck('chunk_text')->implode("\n---\n");
         $prompt = ($settings->system_prompt ?: "You are a helpful assistant for {$business->name}.")

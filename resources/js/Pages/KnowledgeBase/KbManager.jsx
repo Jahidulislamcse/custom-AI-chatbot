@@ -8,9 +8,10 @@ const STATUS_BADGE = {
     failed: 'bg-rose-100 text-rose-700 border-rose-200',
 };
 
-export default function KbManager({ sources = [], canAdd = true }) {
+export default function KbManager({ sources = [], connections = [], canAdd = true }) {
     const [sourceType, setSourceType] = useState('faq');
     const [testQuestion, setTestQuestion] = useState('');
+    const [testChannelId, setTestChannelId] = useState('');
     const [testResult, setTestResult] = useState(null);
     const [testing, setTesting] = useState(false);
 
@@ -20,7 +21,18 @@ export default function KbManager({ sources = [], canAdd = true }) {
         faqs: [{ question: '', answer: '' }],
         content: '',
         file: null,
+        target_connection_ids: [],
     });
+
+    const toggleConnectionTarget = (id) => {
+        const exists = data.target_connection_ids.includes(id);
+        setData(
+            'target_connection_ids',
+            exists ? data.target_connection_ids.filter((x) => x !== id) : [...data.target_connection_ids, id],
+        );
+    };
+
+    const connectionLabel = (c) => `[${c.channel.toUpperCase()}] ${c.account_name || c.external_account_id}`;
 
     const switchType = (t) => {
         setSourceType(t);
@@ -56,7 +68,10 @@ export default function KbManager({ sources = [], canAdd = true }) {
         if (!testQuestion.trim()) return;
         setTesting(true);
         try {
-            const res = await window.axios.post(route('kb.playground'), { question: testQuestion });
+            const res = await window.axios.post(route('kb.playground'), {
+                question: testQuestion,
+                channel_connection_id: testChannelId ? Number(testChannelId) : null,
+            });
             setTestResult(res.data);
         } finally {
             setTesting(false);
@@ -206,6 +221,44 @@ export default function KbManager({ sources = [], canAdd = true }) {
                                 </div>
                             )}
 
+                            {connections.length > 0 && (
+                                <div className="p-3.5 rounded-xl bg-sky-50/60 border border-sky-200 space-y-2">
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <span className="text-xs font-extrabold text-slate-800">
+                                            Assign to Business / Channels (leave empty for All Channels)
+                                        </span>
+                                        {data.target_connection_ids.length > 0 && (
+                                            <button
+                                                type="button"
+                                                onClick={() => setData('target_connection_ids', [])}
+                                                className="text-[11px] font-bold text-sky-700 hover:underline"
+                                            >
+                                                Reset to All Channels
+                                            </button>
+                                        )}
+                                    </div>
+                                    <div className="flex flex-wrap gap-2">
+                                        {connections.map((c) => {
+                                            const selected = data.target_connection_ids.includes(c.id);
+                                            return (
+                                                <button
+                                                    key={c.id}
+                                                    type="button"
+                                                    onClick={() => toggleConnectionTarget(c.id)}
+                                                    className={`px-2.5 py-1 rounded-lg text-xs font-bold border transition ${
+                                                        selected
+                                                            ? 'bg-sky-600 text-white border-sky-700 shadow-sm'
+                                                            : 'bg-white text-slate-700 border-sky-200 hover:border-sky-400'
+                                                    }`}
+                                                >
+                                                    {selected ? '✓ ' : ''}{connectionLabel(c)}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            )}
+
                             {Object.keys(errors).length > 0 && <div className="text-xs font-bold text-rose-600">{Object.values(errors).join(' ')}</div>}
 
                             <button type="submit" disabled={processing || !canAdd} className="btn-3d px-5 py-2.5 text-sm disabled:opacity-50">
@@ -231,7 +284,19 @@ export default function KbManager({ sources = [], canAdd = true }) {
                                                     {s.status}
                                                 </span>
                                             </div>
-                                            <div className="text-xs text-slate-500 mt-1">{s.chunks_count ?? 0} indexed chunks</div>
+                                            <div className="text-xs text-slate-500 mt-1">
+                                                {s.chunks_count ?? 0} indexed chunks •{' '}
+                                                <span className="font-bold text-sky-700">
+                                                    {!s.target_connection_ids || s.target_connection_ids.length === 0
+                                                        ? 'All Channels'
+                                                        : s.target_connection_ids
+                                                              .map((cid) => {
+                                                                  const found = connections.find((c) => c.id === cid);
+                                                                  return found ? connectionLabel(found) : `#${cid}`;
+                                                              })
+                                                              .join(', ')}
+                                                </span>
+                                            </div>
                                             {s.error_message && <div className="text-xs text-rose-600 mt-1">{s.error_message}</div>}
                                         </div>
                                         <div className="flex items-center gap-2">
@@ -264,6 +329,18 @@ export default function KbManager({ sources = [], canAdd = true }) {
                         <p className="text-xs text-slate-500 mb-4">Verify which KB chunks are retrieved and how your bot replies.</p>
 
                         <form onSubmit={runPlayground} className="space-y-3 mb-4">
+                            {connections.length > 0 && (
+                                <select
+                                    value={testChannelId}
+                                    onChange={(e) => setTestChannelId(e.target.value)}
+                                    className="input-3d text-xs"
+                                >
+                                    <option value="">All Channels (Combined)</option>
+                                    {connections.map((c) => (
+                                        <option key={c.id} value={c.id}>{connectionLabel(c)}</option>
+                                    ))}
+                                </select>
+                            )}
                             <input
                                 type="text"
                                 value={testQuestion}

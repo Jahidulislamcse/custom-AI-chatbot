@@ -25,5 +25,5 @@ interface VectorStoreInterface
      * @param  array<int, float>  $queryVector
      * @return array<int, array{chunk_text: string, score: float, source_id: int}>
      */
-    public function search(Business $business, array $queryVector, int $topK = 4): array;
+    public function search(Business $business, array $queryVector, int $topK = 4, ?int $channelConnectionId = null): array;
 }

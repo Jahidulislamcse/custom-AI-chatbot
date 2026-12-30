@@ -31,11 +31,34 @@ class DatabaseVectorStore implements VectorStoreInterface
             ->delete();
     }
 
-    public function search(Business $business, array $queryVector, int $topK = 4): array
+    public function search(Business $business, array $queryVector, int $topK = 4, ?int $channelConnectionId = null): array
     {
-        $chunks = KnowledgeChunk::withoutGlobalScope('business')
-            ->where('business_id', $business->id)
-            ->get(['id', 'knowledge_source_id', 'chunk_text', 'embedding_json']);
+        $query = KnowledgeChunk::withoutGlobalScope('business')
+            ->where('business_id', $business->id);
+
+        if ($channelConnectionId !== null) {
+            $allowedSourceIds = KnowledgeSource::withoutGlobalScope('business')
+                ->where('business_id', $business->id)
+                ->get(['id', 'target_connection_ids'])
+                ->filter(function (KnowledgeSource $src) use ($channelConnectionId) {
+                    $targets = $src->target_connection_ids;
+                    if (empty($targets)) {
+                        return true;
+                    }
+
+                    return in_array($channelConnectionId, array_map('intval', $targets), true);
+                })
+                ->pluck('id')
+                ->all();
+
+            if (empty($allowedSourceIds)) {
+                return [];
+            }
+
+            $query->whereIn('knowledge_source_id', $allowedSourceIds);
+        }
+
+        $chunks = $query->get(['id', 'knowledge_source_id', 'chunk_text', 'embedding_json']);
 
         $scored = [];
         foreach ($chunks as $chunk) {

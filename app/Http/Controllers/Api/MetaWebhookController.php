@@ -98,12 +98,16 @@ class MetaWebhookController extends Controller
                         'external_user_id' => $senderId,
                     ],
                     [
+                        'channel_connection_id' => $connection->id,
                         'status' => 'bot_active',
                         'last_message_at' => now(),
                     ]
                 );
 
-                $updates = ['last_message_at' => now()];
+                $updates = [
+                    'channel_connection_id' => $connection->id,
+                    'last_message_at' => now(),
+                ];
                 if (empty($conversation->customer_name)) {
                     $resolvedName = $this->resolveMetaCustomerName($channel, $senderId, $connection->access_token);
                     if ($resolvedName) {
@@ -182,13 +186,17 @@ class MetaWebhookController extends Controller
                             'external_user_id' => $senderId,
                         ],
                         [
+                            'channel_connection_id' => $connection->id,
                             'customer_name' => $contactNames[$senderId] ?? null,
                             'status' => 'bot_active',
                             'last_message_at' => now(),
                         ]
                     );
 
-                    $updates = ['last_message_at' => now()];
+                    $updates = [
+                        'channel_connection_id' => $connection->id,
+                        'last_message_at' => now(),
+                    ];
                     if (empty($conversation->customer_name) && ! empty($contactNames[$senderId])) {
                         $updates['customer_name'] = $contactNames[$senderId];
                     }

@@ -15,12 +15,18 @@ class Conversation extends Model
     protected $fillable = [
         'business_id',
         'channel',
+        'channel_connection_id',
         'external_user_id',
         'customer_name',
         'status',
         'assigned_agent_id',
         'last_message_at',
     ];
+
+    public function channelConnection(): BelongsTo
+    {
+        return $this->belongsTo(ChannelConnection::class, 'channel_connection_id');
+    }
 
     protected function casts(): array
     {

@@ -142,4 +142,70 @@ class Phase3KnowledgeBaseTest extends TestCase
             'status' => 'indexed',
         ]);
     }
+
+    public function test_per_channel_and_grouped_channel_kb_isolation(): void
+    {
+        [$biz, $user] = $this->createTenantUser();
+
+        $pageA = \App\Models\ChannelConnection::create([
+            'business_id' => $biz->id,
+            'channel' => 'messenger',
+            'external_account_id' => 'PAGE_A',
+            'account_name' => 'Brand A Page',
+            'access_token' => 'tok-a',
+            'is_active' => true,
+        ]);
+        $waA = \App\Models\ChannelConnection::create([
+            'business_id' => $biz->id,
+            'channel' => 'whatsapp',
+            'external_account_id' => 'WA_A',
+            'account_name' => 'Brand A WhatsApp',
+            'access_token' => 'tok-wa',
+            'is_active' => true,
+        ]);
+        $pageB = \App\Models\ChannelConnection::create([
+            'business_id' => $biz->id,
+            'channel' => 'messenger',
+            'external_account_id' => 'PAGE_B',
+            'account_name' => 'Brand B Page',
+            'access_token' => 'tok-b',
+            'is_active' => true,
+        ]);
+
+        // Group Page A + WA A into Brand A KB
+        $this->actingAs($user)->post('/knowledge-base', [
+            'type' => 'text',
+            'title' => 'Brand A Pricing',
+            'content' => 'Brand A shoe price is 1500 BDT.',
+            'target_connection_ids' => [$pageA->id, $waA->id],
+        ])->assertRedirect();
+
+        // Separate KB for Page B only
+        $this->actingAs($user)->post('/knowledge-base', [
+            'type' => 'text',
+            'title' => 'Brand B Pricing',
+            'content' => 'Brand B dental checkup fee is 800 BDT.',
+            'target_connection_ids' => [$pageB->id],
+        ])->assertRedirect();
+
+        $kb = app(KnowledgeBaseService::class);
+
+        $chunksA = $kb->retrieveContext($biz, 'shoe price', 4, $pageA->id);
+        $this->assertNotEmpty($chunksA);
+        $this->assertStringContainsString('Brand A shoe', $chunksA[0]['chunk_text']);
+        foreach ($chunksA as $c) {
+            $this->assertStringNotContainsString('Brand B', $c['chunk_text']);
+        }
+
+        $chunksWaA = $kb->retrieveContext($biz, 'shoe price', 4, $waA->id);
+        $this->assertNotEmpty($chunksWaA);
+        $this->assertStringContainsString('Brand A shoe', $chunksWaA[0]['chunk_text']);
+
+        $chunksB = $kb->retrieveContext($biz, 'dental checkup', 4, $pageB->id);
+        $this->assertNotEmpty($chunksB);
+        $this->assertStringContainsString('Brand B dental', $chunksB[0]['chunk_text']);
+        foreach ($chunksB as $c) {
+            $this->assertStringNotContainsString('Brand A', $c['chunk_text']);
+        }
+    }
 }

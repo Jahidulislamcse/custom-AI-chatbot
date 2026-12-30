@@ -47,13 +47,23 @@ class AiChatService
             ];
         }
 
-        $chunks = $this->kbService->retrieveContext($business, $userMessage, 4);
+        $chunks = $this->kbService->retrieveContext($business, $userMessage, 4, $conversation->channel_connection_id);
         $contextBlock = collect($chunks)->pluck('chunk_text')->implode("\n---\n");
 
         $languageRule = $this->languageInstructionFor($userMessage);
 
+        $channelBrandLine = '';
+        if ($conversation->channel_connection_id) {
+            $channelConn = $conversation->channelConnection()->withoutGlobalScope('business')->first();
+            if ($channelConn) {
+                $brandLabel = $channelConn->account_name ?: strtoupper($channelConn->channel);
+                $channelBrandLine = "\nActive Channel / Brand: {$brandLabel} ({$channelConn->channel}). Answer strictly for this brand/channel.";
+            }
+        }
+
         $systemPrompt = trim(
             ($settings->system_prompt ?: "You are a helpful AI assistant for {$business->name}.")
+            . $channelBrandLine
             . "\n\nRules: Answer strictly from the provided Business Knowledge Base. Do not invent prices or policies."
             . "\n{$languageRule}"
             . ($settings->lead_collection_enabled

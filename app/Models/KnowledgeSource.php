@@ -16,9 +16,17 @@ class KnowledgeSource extends Model
         'title',
         'content',
         'file_path',
+        'target_connection_ids',
         'status',
         'error_message',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'target_connection_ids' => 'array',
+        ];
+    }
 
     public function chunks(): HasMany
     {

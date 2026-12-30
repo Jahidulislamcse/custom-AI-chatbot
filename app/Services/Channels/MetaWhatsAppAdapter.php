@@ -12,11 +12,7 @@ class MetaWhatsAppAdapter implements ChannelAdapterInterface
 {
     public function sendMessage(Conversation $conversation, string $text): void
     {
-        $connection = ChannelConnection::withoutGlobalScope('business')
-            ->where('business_id', $conversation->business_id)
-            ->where('channel', 'whatsapp')
-            ->where('is_active', true)
-            ->first();
+        $connection = ChannelConnection::resolveForConversation($conversation, 'whatsapp');
 
         if (! $connection || empty($connection->access_token)) {
             Log::warning('No active WhatsApp connection for business', ['business_id' => $conversation->business_id]);

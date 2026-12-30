@@ -12,11 +12,7 @@ class MetaMessengerAdapter implements ChannelAdapterInterface
 {
     public function sendMessage(Conversation $conversation, string $text): void
     {
-        $connection = ChannelConnection::withoutGlobalScope('business')
-            ->where('business_id', $conversation->business_id)
-            ->where('channel', 'messenger')
-            ->where('is_active', true)
-            ->first();
+        $connection = ChannelConnection::resolveForConversation($conversation, 'messenger');
 
         if (! $connection || empty($connection->access_token)) {
             Log::warning('No active Messenger connection for business', ['business_id' => $conversation->business_id]);
