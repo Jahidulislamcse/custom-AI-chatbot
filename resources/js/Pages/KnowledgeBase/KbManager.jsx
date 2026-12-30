@@ -106,11 +106,21 @@ export default function KbManager({ sources = [], brands = [], selectedBrandId =
 
                         <form onSubmit={submitSource} className="space-y-4">
                             {brands.length === 0 ? (
-                                <div className="p-4 rounded-xl bg-amber-50 border border-amber-300 flex flex-wrap items-center justify-between gap-3">
-                                    <div className="text-xs font-bold text-amber-900">
-                                        No Business created yet. Please add a Business first (and assign its WhatsApp, Instagram, or Facebook Page) before training your Knowledge Base.
+                                <div className="p-5 rounded-2xl bg-gradient-to-r from-amber-50 via-orange-50 to-amber-100 border-2 border-amber-400 border-b-4 border-b-amber-500 shadow-[0_14px_28px_-8px_rgba(245,158,11,0.4)] flex flex-wrap items-center justify-between gap-4">
+                                    <div className="flex items-start gap-3.5 min-w-0">
+                                        <div className="w-11 h-11 rounded-2xl bg-gradient-to-b from-amber-400 to-orange-500 text-white flex items-center justify-center font-black text-xl shadow-[0_6px_14px_-2px_rgba(245,158,11,0.6)] border-b-2 border-orange-700 shrink-0">
+                                            !
+                                        </div>
+                                        <div>
+                                            <div className="text-sm font-black text-amber-950 tracking-tight">
+                                                Action Required: Create a Business First
+                                            </div>
+                                            <p className="text-xs font-bold text-amber-900 mt-0.5">
+                                                You cannot train the Knowledge Base until you create at least one Business and assign its WhatsApp, Instagram, or Facebook Page.
+                                            </p>
+                                        </div>
                                     </div>
-                                    <Link href={route('businesses.index')} className="btn-3d px-3.5 py-1.5 text-xs shrink-0">
+                                    <Link href={route('businesses.index')} className="btn-3d px-4 py-2 text-xs shrink-0">
                                         + Create Business →
                                     </Link>
                                 </div>

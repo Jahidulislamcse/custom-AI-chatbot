@@ -72,6 +72,12 @@ class KnowledgeBaseController extends Controller
             $tenantBrandId = $tenantBrandId ? (int) $tenantBrandId : null;
         }
 
+        if (! $tenantBrandId) {
+            return back()->withErrors([
+                'tenant_brand_id' => 'Please create and select a Business first before training your Knowledge Base.',
+            ]);
+        }
+
         $targetIds = null;
         if (! empty($data['target_connection_ids'])) {
             $validIds = ChannelConnection::where('business_id', $business->id)

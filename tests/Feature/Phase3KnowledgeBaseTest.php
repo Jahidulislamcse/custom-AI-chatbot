@@ -39,11 +39,22 @@ class Phase3KnowledgeBaseTest extends TestCase
     {
         [$business, $user] = $this->createTenantUser(maxKb: 1);
 
+        // Blocked before creating/selecting a Business
+        $this->actingAs($user)->post('/knowledge-base', [
+            'type' => 'faq',
+            'title' => 'Blocked Without Business',
+            'question' => 'Test?',
+            'answer' => 'Blocked.',
+        ])->assertSessionHasErrors('tenant_brand_id');
+
+        $brand = \App\Models\TenantBrand::create(['business_id' => $business->id, 'name' => 'Main Biz']);
+
         $this->actingAs($user)->post('/knowledge-base', [
             'type' => 'faq',
             'title' => 'Delivery Policy',
             'question' => 'How much is Dhaka delivery?',
             'answer' => 'Inside Dhaka delivery is 60 BDT.',
+            'tenant_brand_id' => $brand->id,
         ])->assertRedirect();
 
         $source = KnowledgeSource::withoutGlobalScope('business')->where('business_id', $business->id)->first();
@@ -63,12 +74,15 @@ class Phase3KnowledgeBaseTest extends TestCase
     {
         [$bizA, $userA] = $this->createTenantUser();
         [$bizB, $userB] = $this->createTenantUser();
+        $brandA = \App\Models\TenantBrand::create(['business_id' => $bizA->id, 'name' => 'Biz A']);
+        $brandB = \App\Models\TenantBrand::create(['business_id' => $bizB->id, 'name' => 'Biz B']);
 
         $this->actingAs($userA)->post('/knowledge-base', [
             'type' => 'faq',
             'title' => 'Pricing A',
             'question' => 'What is the price of Alpha?',
             'answer' => 'Alpha costs 5000 BDT.',
+            'tenant_brand_id' => $brandA->id,
         ])->assertRedirect();
 
         $this->actingAs($userB)->post('/knowledge-base', [
@@ -76,6 +90,7 @@ class Phase3KnowledgeBaseTest extends TestCase
             'title' => 'Pricing B',
             'question' => 'What is the price of Beta?',
             'answer' => 'Beta costs 9000 BDT.',
+            'tenant_brand_id' => $brandB->id,
         ])->assertRedirect();
 
         $kb = app(KnowledgeBaseService::class);
@@ -102,10 +117,12 @@ class Phase3KnowledgeBaseTest extends TestCase
     public function test_multiple_faqs_and_docx_upload_extract_and_index(): void
     {
         [$biz, $user] = $this->createTenantUser();
+        $brand = \App\Models\TenantBrand::create(['business_id' => $biz->id, 'name' => 'Docx Biz']);
 
         $this->actingAs($user)->post('/knowledge-base', [
             'type' => 'faq',
             'title' => 'Multi Banglish FAQs',
+            'tenant_brand_id' => $brand->id,
             'faqs' => [
                 ['question' => 'Delivery charge koto?', 'answer' => 'ঢাকায় ৬০ টাকা।'],
                 ['question' => 'Office kothay?', 'answer' => 'বনানী, ঢাকা।'],
@@ -131,6 +148,7 @@ class Phase3KnowledgeBaseTest extends TestCase
         $this->actingAs($user)->post('/knowledge-base', [
             'type' => 'pdf',
             'title' => 'DOCX Guide',
+            'tenant_brand_id' => $brand->id,
             'file' => $uploadedDocx,
         ])->assertRedirect();
 
@@ -172,11 +190,18 @@ class Phase3KnowledgeBaseTest extends TestCase
             'is_active' => true,
         ]);
 
-        // Group Page A + WA A into Brand A KB
+        // Group Page A + WA A into Brand A via TenantBrand
+        $brandA = \App\Models\TenantBrand::create(['business_id' => $biz->id, 'name' => 'Brand A']);
+        $brandB = \App\Models\TenantBrand::create(['business_id' => $biz->id, 'name' => 'Brand B']);
+        $pageA->update(['tenant_brand_id' => $brandA->id]);
+        $waA->update(['tenant_brand_id' => $brandA->id]);
+        $pageB->update(['tenant_brand_id' => $brandB->id]);
+
         $this->actingAs($user)->post('/knowledge-base', [
             'type' => 'text',
             'title' => 'Brand A Pricing',
             'content' => 'Brand A shoe price is 1500 BDT.',
+            'tenant_brand_id' => $brandA->id,
             'target_connection_ids' => [$pageA->id, $waA->id],
         ])->assertRedirect();
 
@@ -185,6 +210,7 @@ class Phase3KnowledgeBaseTest extends TestCase
             'type' => 'text',
             'title' => 'Brand B Pricing',
             'content' => 'Brand B dental checkup fee is 800 BDT.',
+            'tenant_brand_id' => $brandB->id,
             'target_connection_ids' => [$pageB->id],
         ])->assertRedirect();
 
