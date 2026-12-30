@@ -3,11 +3,11 @@ import AppShell from '@/Layouts/AppShell';
 
 export default function UsageAnalytics({ stats = {}, byChannel = {}, recentLogs = [], history = [] }) {
     const cards = [
-        { label: 'Conversations', value: stats.total_conversations || 0, accent: 'text-sky-700' },
-        { label: 'Total Messages', value: stats.total_messages || 0, accent: 'text-indigo-700' },
-        { label: 'Leads Captured', value: stats.total_leads || 0, accent: 'text-emerald-700' },
-        { label: 'Total Tokens', value: (stats.total_tokens || 0).toLocaleString(), accent: 'text-amber-700' },
-        { label: 'Est. Cost (USD)', value: `$${Number(stats.total_cost || 0).toFixed(4)}`, accent: 'text-rose-700' },
+        { label: 'Conversations', value: stats.total_conversations || 0, accent: 'text-sky-700', bar: 'border-t-4 border-t-sky-500' },
+        { label: 'Total Messages', value: stats.total_messages || 0, accent: 'text-blue-700', bar: 'border-t-4 border-t-blue-500' },
+        { label: 'Leads Captured', value: stats.total_leads || 0, accent: 'text-emerald-700', bar: 'border-t-4 border-t-emerald-500' },
+        { label: 'Total Tokens', value: (stats.total_tokens || 0).toLocaleString(), accent: 'text-amber-700', bar: 'border-t-4 border-t-amber-500' },
+        { label: 'Est. Cost (USD)', value: `$${Number(stats.total_cost || 0).toFixed(4)}`, accent: 'text-rose-700', bar: 'border-t-4 border-t-rose-500' },
     ];
 
     return (
@@ -16,7 +16,7 @@ export default function UsageAnalytics({ stats = {}, byChannel = {}, recentLogs 
 
             <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
                 {cards.map((c) => (
-                    <div key={c.label} className="card-3d p-4">
+                    <div key={c.label} className={`card-3d-hover p-4 ${c.bar}`}>
                         <div className="text-xs font-extrabold uppercase text-slate-500">{c.label}</div>
                         <div className={`text-2xl font-black mt-1 ${c.accent}`}>{c.value}</div>
                     </div>

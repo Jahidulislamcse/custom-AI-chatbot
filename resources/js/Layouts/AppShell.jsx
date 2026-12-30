@@ -69,23 +69,23 @@ export default function AppShell({ title, subtitle, fullWidth = false, children 
 
     const renderGroup = (label, items) => (
         <div className="mb-6">
-            <div className="px-3 mb-2 text-[11px] font-bold uppercase tracking-widest text-slate-500">{label}</div>
-            <div className="space-y-1">
+            <div className="px-3 mb-2 text-[11px] font-extrabold uppercase tracking-widest text-sky-700/80">{label}</div>
+            <div className="space-y-1.5">
                 {items.map((item) => (
                     <Link
                         key={item.routeName}
                         href={route(item.routeName)}
-                        className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-[14px] font-semibold transition-all ${
+                        className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-[14px] font-bold transition-all ${
                             item.active
-                                ? 'bg-indigo-600 text-white shadow-[0_6px_16px_-4px_rgba(79,70,229,0.6)] border-l-4 border-sky-300'
-                                : 'text-slate-300 hover:bg-slate-800/80 hover:text-white'
+                                ? 'bg-gradient-to-r from-sky-500 to-blue-600 text-white border-b-2 border-blue-700 shadow-[0_8px_18px_-4px_rgba(14,165,233,0.55)] translate-x-0.5'
+                                : 'text-slate-700 hover:bg-white/90 hover:text-sky-700 hover:shadow-sm'
                         }`}
                     >
                         <span className="flex items-center gap-3 min-w-0">
                             <NavIcon path={item.icon} />
                             <span className="truncate">{item.name}</span>
                         </span>
-                        {item.active && <span className="w-1.5 h-1.5 rounded-full bg-sky-300 shrink-0" />}
+                        {item.active && <span className="w-2 h-2 rounded-full bg-white shadow-sm shrink-0" />}
                     </Link>
                 ))}
             </div>
@@ -93,20 +93,20 @@ export default function AppShell({ title, subtitle, fullWidth = false, children 
     );
 
     const sidebarContent = (
-        <div className="flex flex-col h-full bg-slate-950 text-slate-200 border-r border-slate-800 w-72 shadow-2xl">
-            <div className="px-5 py-5 border-b border-slate-800/90 flex items-center gap-3.5">
+        <div className="flex flex-col h-full bg-gradient-to-b from-sky-100 via-sky-50 to-blue-100/90 text-slate-800 border-r border-sky-200/90 w-72 shadow-[6px_0_24px_-8px_rgba(14,165,233,0.2)]">
+            <div className="px-5 py-5 border-b border-sky-200/80 bg-white/50 flex items-center gap-3.5">
                 {platform_brand?.logo_path ? (
-                    <img src={platform_brand.logo_path} alt="Logo" className="w-10 h-10 rounded-xl object-cover ring-1 ring-white/20 bg-white" />
+                    <img src={platform_brand.logo_path} alt="Logo" className="w-10 h-10 rounded-xl object-cover ring-2 ring-sky-200 bg-white shadow-sm" />
                 ) : (
-                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-blue-600 flex items-center justify-center text-white font-black text-base shadow-[0_6px_16px_-3px_rgba(79,70,229,0.65)] ring-1 ring-white/20">
+                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-blue-600 flex items-center justify-center text-white font-black text-base shadow-[0_6px_16px_-3px_rgba(14,165,233,0.55)] ring-2 ring-white">
                         AI
                     </div>
                 )}
                 <div className="min-w-0">
-                    <div className="text-sm font-extrabold text-white tracking-tight leading-tight truncate">
+                    <div className="text-sm font-black text-slate-900 tracking-tight leading-tight truncate">
                         {platform_brand?.name || 'ChatBot SaaS'}
                     </div>
-                    <div className="text-[11px] font-semibold text-sky-400 truncate max-w-[165px]">
+                    <div className="text-[11px] font-bold text-sky-600 truncate max-w-[165px]">
                         {inTenantWorkspace ? (user?.business?.name || 'Tenant Workspace') : 'Platform Command'}
                     </div>
                 </div>
@@ -118,18 +118,18 @@ export default function AppShell({ title, subtitle, fullWidth = false, children 
                 {isSuperAdmin && !inTenantWorkspace && renderGroup('Super Admin SaaS', superAdminNav)}
             </nav>
 
-            <div className="p-4 border-t border-slate-800 bg-slate-900/90">
+            <div className="p-4 border-t border-sky-200/90 bg-white/75 backdrop-blur-sm">
                 <div className="flex items-center gap-3 mb-3">
                     {user?.avatar_path ? (
-                        <img src={user.avatar_path} alt={user.name} className="w-9 h-9 rounded-full object-cover border border-indigo-400/50 shrink-0" />
+                        <img src={user.avatar_path} alt={user.name} className="w-9 h-9 rounded-full object-cover border-2 border-sky-300 shadow-sm shrink-0" />
                     ) : (
-                        <div className="w-9 h-9 rounded-full bg-indigo-600/30 border border-indigo-400/40 text-indigo-200 flex items-center justify-center text-xs font-extrabold shrink-0">
+                        <div className="w-9 h-9 rounded-full bg-sky-100 border-2 border-sky-300 text-sky-800 flex items-center justify-center text-xs font-extrabold shrink-0">
                             {initials}
                         </div>
                     )}
                     <div className="min-w-0">
-                        <div className="text-xs font-bold text-white truncate">{user?.name}</div>
-                        <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider truncate">
+                        <div className="text-xs font-extrabold text-slate-900 truncate">{user?.name}</div>
+                        <div className="text-[10px] font-bold text-sky-700 uppercase tracking-wider truncate">
                             {user?.role?.replace('_', ' ')}
                         </div>
                     </div>
@@ -137,7 +137,7 @@ export default function AppShell({ title, subtitle, fullWidth = false, children 
                 <div className="flex items-center gap-2">
                     <Link
                         href={route('profile.edit')}
-                        className="flex-1 text-center text-xs font-bold py-1.5 rounded-lg bg-slate-800 text-slate-200 border border-slate-700 hover:bg-slate-700 transition"
+                        className="flex-1 text-center text-xs font-bold py-1.5 rounded-lg bg-white text-sky-800 border border-sky-200 hover:bg-sky-50 shadow-sm transition"
                     >
                         Profile
                     </Link>
@@ -145,7 +145,7 @@ export default function AppShell({ title, subtitle, fullWidth = false, children 
                         href={route('logout')}
                         method="post"
                         as="button"
-                        className="flex-1 text-center text-xs font-bold py-1.5 rounded-lg bg-rose-950/70 text-rose-300 border border-rose-800/70 hover:bg-rose-900/80 transition"
+                        className="flex-1 text-center text-xs font-bold py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 shadow-sm transition"
                     >
                         Logout
                     </Link>
@@ -155,7 +155,7 @@ export default function AppShell({ title, subtitle, fullWidth = false, children 
     );
 
     return (
-        <div className="min-h-screen bg-slate-100 text-slate-900 flex">
+        <div className="min-h-screen bg-gradient-to-br from-sky-50/70 via-slate-50 to-blue-50/60 text-slate-900 flex">
             <aside className="hidden lg:block shrink-0 sticky top-0 h-screen">{sidebarContent}</aside>
 
             {mobileOpen && (
@@ -166,7 +166,7 @@ export default function AppShell({ title, subtitle, fullWidth = false, children 
             )}
 
             <div className="flex-1 flex flex-col min-w-0">
-                <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 sm:px-7 py-3.5 flex items-center justify-between gap-4 shadow-[0_2px_10px_-4px_rgba(15,23,42,0.07)]">
+                <header className="sticky top-0 z-30 bg-gradient-to-r from-sky-100/90 via-sky-50/95 to-blue-50/90 backdrop-blur-md border-b border-sky-200/90 px-4 sm:px-7 py-3.5 flex items-center justify-between gap-4 shadow-[0_4px_16px_-6px_rgba(14,165,233,0.18)]">
                     <div className="flex items-center gap-3 min-w-0">
                         <button
                             type="button"
