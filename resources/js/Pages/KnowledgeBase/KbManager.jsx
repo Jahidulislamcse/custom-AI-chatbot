@@ -17,8 +17,7 @@ export default function KbManager({ sources = [], canAdd = true }) {
     const { data, setData, post, processing, reset, errors } = useForm({
         type: 'faq',
         title: '',
-        question: '',
-        answer: '',
+        faqs: [{ question: '', answer: '' }],
         content: '',
         file: null,
     });
@@ -28,11 +27,27 @@ export default function KbManager({ sources = [], canAdd = true }) {
         setData('type', t);
     };
 
+    const addFaqRow = () => {
+        setData('faqs', [...data.faqs, { question: '', answer: '' }]);
+    };
+
+    const removeFaqRow = (idx) => {
+        if (data.faqs.length <= 1) return;
+        setData('faqs', data.faqs.filter((_, i) => i !== idx));
+    };
+
+    const updateFaqRow = (idx, field, val) => {
+        setData('faqs', data.faqs.map((item, i) => (i === idx ? { ...item, [field]: val } : item)));
+    };
+
     const submitSource = (e) => {
         e.preventDefault();
         post(route('kb.store'), {
             forceFormData: true,
-            onSuccess: () => reset('title', 'question', 'answer', 'content', 'file'),
+            onSuccess: () => {
+                reset('title', 'content', 'file');
+                setData('faqs', [{ question: '', answer: '' }]);
+            },
         });
     };
 
@@ -62,7 +77,7 @@ export default function KbManager({ sources = [], canAdd = true }) {
                                 {[
                                     { id: 'faq', label: 'FAQ Q&A' },
                                     { id: 'text', label: 'Plain Text' },
-                                    { id: 'pdf', label: 'PDF (Max 10MB)' },
+                                    { id: 'pdf', label: 'PDF / DOC / DOCX' },
                                 ].map((t) => (
                                     <button
                                         key={t.id}
@@ -105,8 +120,13 @@ export default function KbManager({ sources = [], canAdd = true }) {
                                                 setData((prev) => ({
                                                     ...prev,
                                                     title: prev.title || 'Delivery Charge (Banglish + Bangla)',
-                                                    question: 'Delivery charge koto? / ডেলিভারি চার্জ কত? / What is the delivery fee?',
-                                                    answer: 'ঢাকার ভেতরে ডেলিভারি চার্জ ৬০ টাকা (২৪–৪৮ ঘণ্টা) এবং ঢাকার বাইরে ১২০ টাকা। Inside Dhaka delivery is 60 BDT and outside Dhaka is 120 BDT.',
+                                                    faqs: [
+                                                        {
+                                                            question: 'Delivery charge koto? / ডেলিভারি চার্জ কত? / What is the delivery fee?',
+                                                            answer: 'ঢাকার ভেতরে ডেলিভারি চার্জ ৬০ টাকা (২৪–৪৮ ঘণ্টা) এবং ঢাকার বাইরে ১২০ টাকা। Inside Dhaka delivery is 60 BDT and outside Dhaka is 120 BDT.',
+                                                        },
+                                                        ...prev.faqs.slice(1),
+                                                    ],
                                                 }));
                                             }}
                                             className="px-2.5 py-1 rounded-lg bg-sky-600 text-white font-bold hover:bg-sky-700 shrink-0"
@@ -114,16 +134,55 @@ export default function KbManager({ sources = [], canAdd = true }) {
                                             Fill Banglish Sample
                                         </button>
                                     </div>
-                                    <div className="grid sm:grid-cols-2 gap-4">
-                                        <div>
-                                            <label className="block text-sm font-bold text-slate-700 mb-1">Question (English / বাংলা / Banglish)</label>
-                                            <textarea rows={3} value={data.question} onChange={(e) => setData('question', e.target.value)} placeholder="e.g., Delivery charge koto? / ডেলিভারি চার্জ কত?" className="input-3d" required />
+
+                                    {data.faqs.map((faq, idx) => (
+                                        <div key={idx} className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                                            <div className="flex items-center justify-between">
+                                                <span className="text-xs font-extrabold text-slate-700">FAQ #{idx + 1}</span>
+                                                {data.faqs.length > 1 && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => removeFaqRow(idx)}
+                                                        className="text-xs font-bold text-rose-600 hover:underline"
+                                                    >
+                                                        Remove
+                                                    </button>
+                                                )}
+                                            </div>
+                                            <div className="grid sm:grid-cols-2 gap-3">
+                                                <div>
+                                                    <label className="block text-xs font-bold text-slate-700 mb-1">Question (English / বাংলা / Banglish)</label>
+                                                    <textarea
+                                                        rows={2}
+                                                        value={faq.question}
+                                                        onChange={(e) => updateFaqRow(idx, 'question', e.target.value)}
+                                                        placeholder="e.g., Delivery charge koto? / ডেলিভারি চার্জ কত?"
+                                                        className="input-3d text-xs"
+                                                        required
+                                                    />
+                                                </div>
+                                                <div>
+                                                    <label className="block text-xs font-bold text-slate-700 mb-1">Answer</label>
+                                                    <textarea
+                                                        rows={2}
+                                                        value={faq.answer}
+                                                        onChange={(e) => updateFaqRow(idx, 'answer', e.target.value)}
+                                                        placeholder="e.g., ঢাকার ভেতরে ডেলিভারি চার্জ ৬০ টাকা..."
+                                                        className="input-3d text-xs"
+                                                        required
+                                                    />
+                                                </div>
+                                            </div>
                                         </div>
-                                        <div>
-                                            <label className="block text-sm font-bold text-slate-700 mb-1">Answer</label>
-                                            <textarea rows={3} value={data.answer} onChange={(e) => setData('answer', e.target.value)} placeholder="e.g., ঢাকার ভেতরে ডেলিভারি চার্জ ৬০ টাকা..." className="input-3d" required />
-                                        </div>
-                                    </div>
+                                    ))}
+
+                                    <button
+                                        type="button"
+                                        onClick={addFaqRow}
+                                        className="btn-3d-secondary px-3.5 py-1.5 text-xs"
+                                    >
+                                        + Add Another FAQ
+                                    </button>
                                 </div>
                             )}
 
@@ -136,10 +195,10 @@ export default function KbManager({ sources = [], canAdd = true }) {
 
                             {sourceType === 'pdf' && (
                                 <div>
-                                    <label className="block text-sm font-bold text-slate-700 mb-1">Upload PDF Document</label>
+                                    <label className="block text-sm font-bold text-slate-700 mb-1">Upload Document (PDF, DOC, DOCX — Max 10MB)</label>
                                     <input
                                         type="file"
-                                        accept="application/pdf"
+                                        accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
                                         onChange={(e) => setData('file', e.target.files[0])}
                                         className="input-3d"
                                         required

@@ -29,6 +29,7 @@ export default function AppShell({ title, subtitle, fullWidth = false, children 
     const { auth, quota, platform_brand } = usePage().props;
     const user = auth?.user;
     const [mobileOpen, setMobileOpen] = useState(false);
+    const [profileMenuOpen, setProfileMenuOpen] = useState(false);
 
     const isSuperAdmin = user?.role === 'super_admin';
     const isAdmin = user?.role === 'tenant_admin' || isSuperAdmin;
@@ -213,6 +214,62 @@ export default function AppShell({ title, subtitle, fullWidth = false, children 
                             </div>
                         )}
                         <NotificationBell />
+
+                        <div className="relative">
+                            <button
+                                type="button"
+                                onClick={() => setProfileMenuOpen((o) => !o)}
+                                className="w-9 h-9 rounded-full border-2 border-slate-300 hover:border-indigo-500 bg-slate-100 flex items-center justify-center overflow-hidden shadow-sm transition focus:outline-none"
+                                aria-label="Open profile menu"
+                            >
+                                {user?.avatar_path ? (
+                                    <img src={user.avatar_path} alt={user.name} className="w-full h-full object-cover" />
+                                ) : (
+                                    <span className="text-xs font-extrabold text-slate-700">{initials}</span>
+                                )}
+                            </button>
+
+                            {profileMenuOpen && (
+                                <>
+                                    <div className="fixed inset-0 z-40" onClick={() => setProfileMenuOpen(false)} />
+                                    <div className="absolute right-0 mt-2 w-60 rounded-2xl bg-white border border-slate-200 shadow-xl z-50 overflow-hidden">
+                                        <div className="px-4 py-3 border-b border-slate-100 bg-slate-50">
+                                            <div className="text-xs font-extrabold text-slate-900 truncate">{user?.name}</div>
+                                            <div className="text-[11px] text-slate-500 truncate">{user?.email}</div>
+                                            <span className="inline-block mt-1 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">
+                                                {user?.role?.replace('_', ' ')}
+                                            </span>
+                                        </div>
+                                        <div className="p-1.5 space-y-0.5">
+                                            <Link
+                                                href={route('profile.edit')}
+                                                onClick={() => setProfileMenuOpen(false)}
+                                                className="block px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100"
+                                            >
+                                                My Profile &amp; Branding
+                                            </Link>
+                                            {isAdmin && inTenantWorkspace && (
+                                                <Link
+                                                    href={route('settings.index')}
+                                                    onClick={() => setProfileMenuOpen(false)}
+                                                    className="block px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100"
+                                                >
+                                                    Workspace Settings
+                                                </Link>
+                                            )}
+                                            <Link
+                                                href={route('logout')}
+                                                method="post"
+                                                as="button"
+                                                className="w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50"
+                                            >
+                                                Logout
+                                            </Link>
+                                        </div>
+                                    </div>
+                                </>
+                            )}
+                        </div>
                     </div>
                 </header>
 

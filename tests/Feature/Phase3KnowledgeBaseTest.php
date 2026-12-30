@@ -98,4 +98,48 @@ class Phase3KnowledgeBaseTest extends TestCase
         $this->actingAs($userA)->delete("/knowledge-base/{$sourceA->id}")->assertRedirect();
         $this->assertSame(0, KnowledgeChunk::withoutGlobalScope('business')->where('knowledge_source_id', $sourceA->id)->count());
     }
+
+    public function test_multiple_faqs_and_docx_upload_extract_and_index(): void
+    {
+        [$biz, $user] = $this->createTenantUser();
+
+        $this->actingAs($user)->post('/knowledge-base', [
+            'type' => 'faq',
+            'title' => 'Multi Banglish FAQs',
+            'faqs' => [
+                ['question' => 'Delivery charge koto?', 'answer' => 'ঢাকায় ৬০ টাকা।'],
+                ['question' => 'Office kothay?', 'answer' => 'বনানী, ঢাকা।'],
+            ],
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('knowledge_sources', [
+            'business_id' => $biz->id,
+            'title' => 'Multi Banglish FAQs',
+            'status' => 'indexed',
+        ]);
+
+        // Create a real minimal .docx ZIP in memory
+        $tmpDocx = tempnam(sys_get_temp_dir(), 'kb_test_') . '.docx';
+        $zip = new \ZipArchive();
+        $zip->open($tmpDocx, \ZipArchive::CREATE | \ZipArchive::OVERWRITE);
+        $zip->addFromString('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="xml" ContentType="application/xml"/></Types>');
+        $zip->addFromString('word/document.xml', '<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Hello from DOCX knowledge base!</w:t></w:r></w:p></w:body></w:document>');
+        $zip->close();
+
+        $uploadedDocx = new \Illuminate\Http\UploadedFile($tmpDocx, 'guide.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', null, true);
+
+        $this->actingAs($user)->post('/knowledge-base', [
+            'type' => 'pdf',
+            'title' => 'DOCX Guide',
+            'file' => $uploadedDocx,
+        ])->assertRedirect();
+
+        @unlink($tmpDocx);
+
+        $this->assertDatabaseHas('knowledge_sources', [
+            'business_id' => $biz->id,
+            'title' => 'DOCX Guide',
+            'status' => 'indexed',
+        ]);
+    }
 }

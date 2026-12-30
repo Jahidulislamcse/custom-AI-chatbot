@@ -15,6 +15,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -45,21 +46,31 @@ class KnowledgeBaseController extends Controller
             'content' => ['nullable', 'string', 'max:100000'],
             'question' => ['nullable', 'string', 'max:1000'],
             'answer' => ['nullable', 'string', 'max:10000'],
-            'file' => ['nullable', 'file', 'mimes:pdf', 'max:10240'],
+            'faqs' => ['nullable', 'array', 'min:1'],
+            'faqs.*.question' => ['required_with:faqs', 'string', 'max:1000'],
+            'faqs.*.answer' => ['required_with:faqs', 'string', 'max:10000'],
+            'file' => ['nullable', 'file', 'extensions:pdf,doc,docx', 'max:10240'],
         ]);
 
         $filePath = null;
         $content = $data['content'] ?? '';
 
         if ($data['type'] === 'faq') {
-            $request->validate([
-                'question' => ['required', 'string', 'max:1000'],
-                'answer' => ['required', 'string', 'max:10000'],
-            ]);
-            $content = "Q: {$data['question']}\nA: {$data['answer']}";
+            if (! empty($data['faqs'])) {
+                $content = collect($data['faqs'])
+                    ->map(fn ($item) => 'Q: ' . trim($item['question']) . "\nA: " . trim($item['answer']))
+                    ->implode("\n\n");
+            } else {
+                $request->validate([
+                    'question' => ['required', 'string', 'max:1000'],
+                    'answer' => ['required', 'string', 'max:10000'],
+                ]);
+                $content = "Q: {$data['question']}\nA: {$data['answer']}";
+            }
         } elseif ($data['type'] === 'pdf') {
-            $request->validate(['file' => ['required', 'file', 'mimes:pdf', 'max:10240']]);
-            $filePath = $request->file('file')->store("kb/{$business->id}", 'local');
+            $request->validate(['file' => ['required', 'file', 'extensions:pdf,doc,docx', 'max:10240']]);
+            $ext = strtolower($request->file('file')->getClientOriginalExtension() ?: 'pdf');
+            $filePath = $request->file('file')->storeAs("kb/{$business->id}", Str::uuid() . ".{$ext}", 'local');
         } else {
             $request->validate(['content' => ['required', 'string', 'max:100000']]);
         }
