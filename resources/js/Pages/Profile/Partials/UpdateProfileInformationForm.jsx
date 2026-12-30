@@ -1,3 +1,4 @@
+import ImagePreviewInput from '@/Components/ImagePreviewInput';
 import InputError from '@/Components/InputError';
 import InputLabel from '@/Components/InputLabel';
 import PrimaryButton from '@/Components/PrimaryButton';
@@ -44,16 +45,15 @@ export default function UpdateProfileInformation({
             <form onSubmit={submit} className="mt-6 space-y-6">
                 <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
                     <InputLabel value="Profile Avatar / Logo" />
-                    <div className="flex items-center gap-4">
-                        {data.avatar_url ? (
-                            <img src={data.avatar_url} alt={user.name} className="w-12 h-12 rounded-full object-cover border border-slate-300" />
-                        ) : (
-                            <div className="w-12 h-12 rounded-full bg-slate-800 text-white flex items-center justify-center font-extrabold text-sm">
-                                {user.name?.charAt(0)?.toUpperCase()}
-                            </div>
-                        )}
-                        <input type="file" accept="image/*" onChange={(e) => setData('avatar_file', e.target.files[0])} className="text-xs text-slate-600" />
-                    </div>
+                    <ImagePreviewInput
+                        file={data.avatar_file}
+                        currentUrl={data.avatar_url}
+                        onChange={(f) => setData('avatar_file', f)}
+                        rounded="rounded-full"
+                        sizeClass="w-12 h-12"
+                        alt={user.name}
+                        placeholder={user.name?.charAt(0)?.toUpperCase() || 'U'}
+                    />
                     <TextInput
                         className="mt-1 block w-full text-xs"
                         value={data.avatar_url}

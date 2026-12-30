@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Head, useForm } from '@inertiajs/react';
 import AppShell from '@/Layouts/AppShell';
+import ImagePreviewInput from '@/Components/ImagePreviewInput';
 
 const NAV_ITEMS = [
     { id: 'ai', title: 'AI Persona & Instructions', sub: 'System Prompt · Tone · Business Rules', keywords: 'ai persona prompt instructions tone' },
@@ -148,10 +149,16 @@ export default function DynamicSettings({ settings }) {
                             <div className="grid sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
                                 <div>
                                     <label className="block text-xs font-bold text-slate-700 mb-1">Chatbot Avatar / Logo</label>
-                                    <div className="flex items-center gap-3 mb-2">
-                                        {data.bot_avatar_url && <img src={data.bot_avatar_url} alt="Bot Avatar" className="w-10 h-10 rounded-full object-cover border border-slate-300" />}
-                                        <input type="file" accept="image/*" onChange={(e) => setData('bot_avatar_file', e.target.files[0])} className="text-xs text-slate-600" />
-                                    </div>
+                                    <ImagePreviewInput
+                                        file={data.bot_avatar_file}
+                                        currentUrl={data.bot_avatar_url}
+                                        onChange={(f) => setData('bot_avatar_file', f)}
+                                        rounded="rounded-full"
+                                        sizeClass="w-11 h-11"
+                                        alt="Bot Avatar"
+                                        placeholder="Bot"
+                                        className="mb-2"
+                                    />
                                     <input type="text" value={data.bot_avatar_url} onChange={(e) => setData('bot_avatar_url', e.target.value)} placeholder="Or paste Avatar URL" className="input-3d text-xs" />
                                 </div>
                                 <div>

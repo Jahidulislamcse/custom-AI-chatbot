@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import AppShell from '@/Layouts/AppShell';
+import ImagePreviewInput from '@/Components/ImagePreviewInput';
 
 const NAV_ITEMS = [
     { id: 'branding', title: 'Branding & Identity', sub: 'Name · Logo · Favicon · Footer', keywords: 'branding logo favicon support email phone footer' },
@@ -183,19 +184,30 @@ export default function PlatformSettings({ settings, webhookUrl, oauthCallbackUr
                                 </div>
                                 <div className="grid sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
                                     <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-                                        <div className="flex items-center justify-between">
-                                            <span className="text-xs font-extrabold text-slate-800">Platform Logo</span>
-                                            {data.logo_url && <img src={data.logo_url} alt="Logo" className="w-8 h-8 rounded-lg object-cover border border-slate-300 bg-white" />}
-                                        </div>
-                                        <input type="file" accept="image/*" onChange={(e) => setData('logo_file', e.target.files[0])} className="text-xs text-slate-600 w-full" />
+                                        <span className="block text-xs font-extrabold text-slate-800">Platform Logo</span>
+                                        <ImagePreviewInput
+                                            file={data.logo_file}
+                                            currentUrl={data.logo_url}
+                                            onChange={(f) => setData('logo_file', f)}
+                                            rounded="rounded-lg"
+                                            sizeClass="w-10 h-10"
+                                            alt="Logo"
+                                            placeholder="Logo"
+                                        />
                                         <input type="text" value={data.logo_url} onChange={(e) => setData('logo_url', e.target.value)} placeholder="Or paste Logo URL" className="input-3d text-xs" />
                                     </div>
                                     <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-                                        <div className="flex items-center justify-between">
-                                            <span className="text-xs font-extrabold text-slate-800">Browser Favicon</span>
-                                            {data.favicon_url && <img src={data.favicon_url} alt="Favicon" className="w-7 h-7 rounded object-contain border border-slate-300 bg-white" />}
-                                        </div>
-                                        <input type="file" accept=".png,.ico,.svg,.jpg,.jpeg,.webp" onChange={(e) => setData('favicon_file', e.target.files[0])} className="text-xs text-slate-600 w-full" />
+                                        <span className="block text-xs font-extrabold text-slate-800">Browser Favicon</span>
+                                        <ImagePreviewInput
+                                            file={data.favicon_file}
+                                            currentUrl={data.favicon_url}
+                                            onChange={(f) => setData('favicon_file', f)}
+                                            accept=".png,.ico,.svg,.jpg,.jpeg,.webp"
+                                            rounded="rounded"
+                                            sizeClass="w-9 h-9"
+                                            alt="Favicon"
+                                            placeholder="Icon"
+                                        />
                                         <input type="text" value={data.favicon_url} onChange={(e) => setData('favicon_url', e.target.value)} placeholder="Or paste Favicon URL" className="input-3d text-xs" />
                                     </div>
                                 </div>

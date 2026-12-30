@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import AppShell from '@/Layouts/AppShell';
+import ImagePreviewInput from '@/Components/ImagePreviewInput';
 import UpdatePasswordForm from './Partials/UpdatePasswordForm';
 import UpdateProfileInformationForm from './Partials/UpdateProfileInformationForm';
 
@@ -217,21 +218,15 @@ export default function Edit({ mustVerifyEmail, status, businessProfile = null }
 
                                 <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-3">
                                     <div className="text-xs font-extrabold text-slate-800">Company Logo</div>
-                                    <div className="flex flex-wrap items-center gap-4">
-                                        {businessProfile?.bot_avatar_path ? (
-                                            <img src={businessProfile.bot_avatar_path} alt="Company Logo" className="w-16 h-16 rounded-xl object-cover border border-slate-300 bg-white" />
-                                        ) : (
-                                            <div className="w-16 h-16 rounded-xl border border-dashed border-slate-300 bg-white flex items-center justify-center text-[11px] font-bold text-slate-400">
-                                                No logo
-                                            </div>
-                                        )}
-                                        <input
-                                            type="file"
-                                            accept="image/*"
-                                            onChange={(e) => bizForm.setData('bot_avatar_file', e.target.files[0])}
-                                            className="text-xs text-slate-600"
-                                        />
-                                    </div>
+                                    <ImagePreviewInput
+                                        file={bizForm.data.bot_avatar_file}
+                                        currentUrl={businessProfile?.bot_avatar_path || ''}
+                                        onChange={(f) => bizForm.setData('bot_avatar_file', f)}
+                                        rounded="rounded-xl"
+                                        sizeClass="w-16 h-16"
+                                        alt="Company Logo"
+                                        placeholder="No logo"
+                                    />
                                 </div>
 
                                 <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-3">

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import AppShell from '@/Layouts/AppShell';
+import ImagePreviewInput from '@/Components/ImagePreviewInput';
 
 export default function Users({ users = [], businesses = [] }) {
     const { auth, flash } = usePage().props;
@@ -136,7 +137,14 @@ export default function Users({ users = [], businesses = [] }) {
                                 <option key={b.id} value={b.id}>{b.name}</option>
                             ))}
                         </select>
-                        <input type="file" accept="image/*" onChange={(e) => createForm.setData('avatar_file', e.target.files[0])} className="text-xs text-slate-600 self-center" />
+                        <ImagePreviewInput
+                            file={createForm.data.avatar_file}
+                            onChange={(f) => createForm.setData('avatar_file', f)}
+                            rounded="rounded-full"
+                            sizeClass="w-10 h-10"
+                            alt="New User Avatar"
+                            placeholder="Avatar"
+                        />
                     </div>
                     <button type="submit" disabled={createForm.processing} className="btn-3d px-5 py-2.5 text-xs">
                         {createForm.processing ? 'Creating...' : 'Create User'}
@@ -184,7 +192,15 @@ export default function Users({ users = [], businesses = [] }) {
                         </div>
                         <div>
                             <label className="block text-xs font-bold text-slate-700 mb-1">Upload Avatar / Logo</label>
-                            <input type="file" accept="image/*" onChange={(e) => editForm.setData('avatar_file', e.target.files[0])} className="text-xs text-slate-600 w-full" />
+                            <ImagePreviewInput
+                                file={editForm.data.avatar_file}
+                                currentUrl={editingUser.avatar_path || ''}
+                                onChange={(f) => editForm.setData('avatar_file', f)}
+                                rounded="rounded-full"
+                                sizeClass="w-10 h-10"
+                                alt={editingUser.name}
+                                placeholder={editingUser.name?.charAt(0)?.toUpperCase() || 'U'}
+                            />
                         </div>
                         <label className="flex items-center gap-2 text-sm font-bold text-slate-700 pb-2">
                             <input type="checkbox" checked={editForm.data.is_active} onChange={(e) => editForm.setData('is_active', e.target.checked)} className="rounded border-slate-300 text-indigo-600" />
