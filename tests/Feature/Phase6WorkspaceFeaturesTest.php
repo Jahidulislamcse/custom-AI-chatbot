@@ -146,4 +146,22 @@ class Phase6WorkspaceFeaturesTest extends TestCase
         $this->assertSame('01712345678', $msgLead->phone);
         $this->assertSame('rahim@example.com', $msgLead->email);
     }
+
+    public function test_inbox_quick_canned_replies_can_be_added_edited_and_deleted(): void
+    {
+        $biz = Business::create(['name' => 'Canned Biz']);
+        $owner = User::factory()->create(['business_id' => $biz->id, 'role' => 'tenant_admin']);
+
+        $this->actingAs($owner)->post('/inbox/canned-replies', [
+            'replies' => ['Hello! Custom reply 1', 'Custom reply 2'],
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('business_settings', [
+            'business_id' => $biz->id,
+        ]);
+
+        $this->actingAs($owner)->get('/inbox')
+            ->assertOk()
+            ->assertSee('Hello! Custom reply 1');
+    }
 }

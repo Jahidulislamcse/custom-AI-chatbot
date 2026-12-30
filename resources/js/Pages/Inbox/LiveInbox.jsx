@@ -84,7 +84,7 @@ const CANNED_REPLIES = [
     'Thank you for contacting us! Let me know if you need anything else.',
 ];
 
-export default function LiveInbox({ conversations = [], selectedId = null }) {
+export default function LiveInbox({ conversations = [], selectedId = null, cannedReplies = CANNED_REPLIES }) {
     const { auth, flash } = usePage().props;
     const [convList, setConvList] = useState(conversations);
     const [activeId, setActiveId] = useState(selectedId);
@@ -93,6 +93,40 @@ export default function LiveInbox({ conversations = [], selectedId = null }) {
     const [search, setSearch] = useState('');
     const [autoSync, setAutoSync] = useState(true);
     const [showInfo, setShowInfo] = useState(true);
+    const [replies, setReplies] = useState(cannedReplies.length ? cannedReplies : CANNED_REPLIES);
+    const [managingReplies, setManagingReplies] = useState(false);
+    const [newReplyText, setNewReplyText] = useState('');
+    const [editingReplyIdx, setEditingReplyIdx] = useState(null);
+    const [editingReplyText, setEditingReplyText] = useState('');
+
+    const persistReplies = (nextReplies) => {
+        setReplies(nextReplies);
+        router.post(route('inbox.canned-replies'), { replies: nextReplies }, { preserveScroll: true, preserveState: true });
+    };
+
+    const addCannedReply = (e) => {
+        e.preventDefault();
+        const txt = newReplyText.trim();
+        if (!txt) return;
+        persistReplies([...replies, txt]);
+        setNewReplyText('');
+    };
+
+    const saveEditedReply = (idx) => {
+        const txt = editingReplyText.trim();
+        if (!txt) return;
+        const next = replies.map((item, i) => (i === idx ? txt : item));
+        persistReplies(next);
+        setEditingReplyIdx(null);
+        setEditingReplyText('');
+    };
+
+    const deleteCannedReply = (idx) => {
+        persistReplies(replies.filter((_, i) => i !== idx));
+        if (editingReplyIdx === idx) {
+            setEditingReplyIdx(null);
+        }
+    };
     const messagesEndRef = useRef(null);
 
     useEffect(() => {
@@ -457,20 +491,89 @@ export default function LiveInbox({ conversations = [], selectedId = null }) {
                                 </div>
 
                                 {/* Quick Canned Replies */}
-                                <div className="space-y-2">
-                                    <div className="text-xs font-extrabold text-slate-900">Quick Canned Replies (1-Click)</div>
+                                <div className="space-y-2.5">
+                                    <div className="flex items-center justify-between gap-2">
+                                        <div className="text-xs font-extrabold text-slate-900">Quick Canned Replies (1-Click)</div>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setManagingReplies((m) => !m);
+                                                setEditingReplyIdx(null);
+                                            }}
+                                            className="text-[11px] font-bold text-sky-700 hover:underline"
+                                        >
+                                            {managingReplies ? 'Done' : 'Manage'}
+                                        </button>
+                                    </div>
                                     <div className="space-y-1.5">
-                                        {CANNED_REPLIES.map((txt, i) => (
-                                            <button
-                                                key={i}
-                                                type="button"
-                                                onClick={() => setData('message', txt)}
-                                                className="w-full text-left p-2.5 rounded-xl bg-white border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40 text-xs text-slate-700 transition"
-                                            >
-                                                {txt}
-                                            </button>
+                                        {replies.map((txt, i) => (
+                                            <div key={i} className="space-y-1.5">
+                                                {editingReplyIdx === i ? (
+                                                    <div className="p-2 rounded-xl bg-sky-50 border border-sky-200 space-y-1.5">
+                                                        <textarea
+                                                            rows={2}
+                                                            value={editingReplyText}
+                                                            onChange={(e) => setEditingReplyText(e.target.value)}
+                                                            className="input-3d text-xs"
+                                                        />
+                                                        <div className="flex justify-end gap-1.5">
+                                                            <button type="button" onClick={() => setEditingReplyIdx(null)} className="px-2 py-1 text-[11px] font-bold text-slate-600">
+                                                                Cancel
+                                                            </button>
+                                                            <button type="button" onClick={() => saveEditedReply(i)} className="btn-3d px-2.5 py-1 text-[11px]">
+                                                                Save
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                ) : (
+                                                    <div className="flex items-start gap-1.5">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setData('message', txt)}
+                                                            className="flex-1 text-left p-2.5 rounded-xl bg-white border border-sky-200/80 hover:border-sky-400 hover:bg-sky-50/50 text-xs text-slate-700 transition"
+                                                        >
+                                                            {txt}
+                                                        </button>
+                                                        {managingReplies && (
+                                                            <div className="flex flex-col gap-1 shrink-0">
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => {
+                                                                        setEditingReplyIdx(i);
+                                                                        setEditingReplyText(txt);
+                                                                    }}
+                                                                    className="px-2 py-1 rounded-lg bg-sky-50 border border-sky-200 text-[10px] font-bold text-sky-700 hover:bg-sky-100"
+                                                                >
+                                                                    Edit
+                                                                </button>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => deleteCannedReply(i)}
+                                                                    className="px-2 py-1 rounded-lg bg-rose-50 border border-rose-200 text-[10px] font-bold text-rose-600 hover:bg-rose-100"
+                                                                >
+                                                                    Del
+                                                                </button>
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                )}
+                                            </div>
                                         ))}
                                     </div>
+                                    {managingReplies && (
+                                        <form onSubmit={addCannedReply} className="pt-2 border-t border-sky-100 space-y-1.5">
+                                            <textarea
+                                                rows={2}
+                                                value={newReplyText}
+                                                onChange={(e) => setNewReplyText(e.target.value)}
+                                                placeholder="Add a new quick reply..."
+                                                className="input-3d text-xs"
+                                            />
+                                            <button type="submit" className="btn-3d w-full py-1.5 text-xs">
+                                                + Add Quick Reply
+                                            </button>
+                                        </form>
+                                    )}
                                 </div>
                             </div>
                         )}

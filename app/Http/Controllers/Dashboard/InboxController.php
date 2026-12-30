@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Conversation;
 use App\Models\Message;
 use App\Services\Channels\ChannelFactory;
+use App\Services\SettingsService;
 use App\Support\SafeBroadcast;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,7 +17,14 @@ use Inertia\Response;
 
 class InboxController extends Controller
 {
-    public function index(Request $request): Response
+    private const DEFAULT_CANNED_REPLIES = [
+        'Hi! Thanks for reaching out. How can I assist you today?',
+        'I am checking this with our team and will update you shortly.',
+        'Could you please share your phone number or email so we can follow up?',
+        'Thank you for contacting us! Let me know if you need anything else.',
+    ];
+
+    public function index(Request $request, SettingsService $settingsService): Response
     {
         $conversations = Conversation::with(['messages' => fn ($q) => $q->orderBy('id'), 'assignedAgent:id,name', 'lead'])
             ->orderByDesc('last_message_at')
@@ -24,11 +32,28 @@ class InboxController extends Controller
             ->get();
 
         $selectedId = $request->integer('conversation_id') ?: $conversations->first()?->id;
+        $business = $request->user()->business;
+        $savedReplies = $business ? ($settingsService->forBusiness($business)->quick_replies_json ?? []) : [];
 
         return Inertia::render('Inbox/LiveInbox', [
             'conversations' => $conversations,
             'selectedId' => $selectedId,
+            'cannedReplies' => ! empty($savedReplies) ? array_values($savedReplies) : self::DEFAULT_CANNED_REPLIES,
         ]);
+    }
+
+    public function updateCannedReplies(Request $request, SettingsService $settingsService): RedirectResponse
+    {
+        $data = $request->validate([
+            'replies' => ['present', 'array', 'max:30'],
+            'replies.*' => ['required', 'string', 'max:1000'],
+        ]);
+
+        $clean = array_values(array_filter(array_map('trim', $data['replies']), fn ($v) => $v !== ''));
+        $settings = $settingsService->forBusiness($request->user()->business);
+        $settings->update(['quick_replies_json' => $clean]);
+
+        return back()->with('status', 'Quick canned replies updated.');
     }
 
     public function reply(Request $request, int $id, ChannelFactory $channelFactory): RedirectResponse

@@ -50,6 +50,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Tenant Workspace Routes (all roles inside a business)
     Route::middleware('tenant')->group(function () {
         Route::get('/inbox', [InboxController::class, 'index'])->name('inbox.index');
+        Route::post('/inbox/canned-replies', [InboxController::class, 'updateCannedReplies'])->name('inbox.canned-replies');
         Route::post('/inbox/{id}/reply', [InboxController::class, 'reply'])->name('inbox.reply');
         Route::post('/inbox/{id}/handover', [InboxController::class, 'handover'])->name('inbox.handover');
 
