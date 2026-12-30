@@ -11,6 +11,9 @@ export default function Tenants({ tenants = [], plans = [] }) {
     const [editName, setEditName] = useState('');
     const [editPlanId, setEditPlanId] = useState('');
     const [editActive, setEditActive] = useState(true);
+    const [editOwnerName, setEditOwnerName] = useState('');
+    const [editOwnerEmail, setEditOwnerEmail] = useState('');
+    const [editOwnerPassword, setEditOwnerPassword] = useState('');
 
     const { data, setData, post, processing, reset, errors } = useForm({
         business_name: '',
@@ -41,6 +44,9 @@ export default function Tenants({ tenants = [], plans = [] }) {
         setEditName(t.name);
         setEditPlanId(t.plan_id || '');
         setEditActive(!!t.is_active);
+        setEditOwnerName(t.owner_name || '');
+        setEditOwnerEmail(t.owner_email || '');
+        setEditOwnerPassword('');
     };
 
     const saveEdit = (e, id) => {
@@ -49,9 +55,15 @@ export default function Tenants({ tenants = [], plans = [] }) {
             name: editName,
             plan_id: editPlanId || null,
             is_active: editActive,
+            owner_name: editOwnerName || null,
+            owner_email: editOwnerEmail || null,
+            owner_password: editOwnerPassword || null,
         }, {
             preserveScroll: true,
-            onSuccess: () => setEditingId(null),
+            onSuccess: () => {
+                setEditingId(null);
+                setEditOwnerPassword('');
+            },
         });
     };
 
@@ -154,7 +166,7 @@ export default function Tenants({ tenants = [], plans = [] }) {
                             </div>
 
                             {editingId === t.id && (
-                                <form onSubmit={(e) => saveEdit(e, t.id)} className="pt-3 border-t border-slate-200 grid sm:grid-cols-4 gap-3 items-end">
+                                <form onSubmit={(e) => saveEdit(e, t.id)} className="pt-3 border-t border-slate-200 grid sm:grid-cols-3 gap-3 items-end">
                                     <div>
                                         <label className="block text-[11px] font-bold text-slate-600 mb-1">Business Name</label>
                                         <input type="text" value={editName} onChange={(e) => setEditName(e.target.value)} className="input-3d text-xs" required />
@@ -168,13 +180,27 @@ export default function Tenants({ tenants = [], plans = [] }) {
                                             ))}
                                         </select>
                                     </div>
-                                    <label className="flex items-center gap-2 text-xs font-bold text-slate-700 pb-2.5">
-                                        <input type="checkbox" checked={editActive} onChange={(e) => setEditActive(e.target.checked)} className="rounded border-slate-300 text-indigo-600" />
-                                        Business Active
-                                    </label>
-                                    <button type="submit" className="btn-3d px-4 py-2 text-xs">
-                                        Save Changes
-                                    </button>
+                                    <div>
+                                        <label className="block text-[11px] font-bold text-slate-600 mb-1">Owner Name</label>
+                                        <input type="text" value={editOwnerName} onChange={(e) => setEditOwnerName(e.target.value)} className="input-3d text-xs" />
+                                    </div>
+                                    <div>
+                                        <label className="block text-[11px] font-bold text-slate-600 mb-1">Owner Email</label>
+                                        <input type="email" value={editOwnerEmail} onChange={(e) => setEditOwnerEmail(e.target.value)} className="input-3d text-xs" />
+                                    </div>
+                                    <div>
+                                        <label className="block text-[11px] font-bold text-slate-600 mb-1">New Owner Password (optional)</label>
+                                        <input type="password" value={editOwnerPassword} onChange={(e) => setEditOwnerPassword(e.target.value)} placeholder="Leave blank to keep" className="input-3d text-xs" />
+                                    </div>
+                                    <div className="flex items-center justify-between gap-3">
+                                        <label className="flex items-center gap-2 text-xs font-bold text-slate-700">
+                                            <input type="checkbox" checked={editActive} onChange={(e) => setEditActive(e.target.checked)} className="rounded border-slate-300 text-indigo-600" />
+                                            Business Active
+                                        </label>
+                                        <button type="submit" className="btn-3d px-4 py-2 text-xs">
+                                            Save Changes
+                                        </button>
+                                    </div>
                                 </form>
                             )}
                         </div>

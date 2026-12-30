@@ -33,7 +33,12 @@ class SuperAdminController extends Controller
     public function tenants(): Response
     {
         $tenants = Business::with(['activeSubscription.plan'])
-            ->withCount(['users', 'leads', 'conversations', 'knowledgeSources'])
+            ->withCount([
+                'users' => fn ($q) => $q->where('role', '!=', 'super_admin'),
+                'leads',
+                'conversations',
+                'knowledgeSources',
+            ])
             ->latest('id')
             ->get()
             ->map(function (Business $b) {
@@ -42,6 +47,11 @@ class SuperAdminController extends Controller
                     ->where('operation', 'chat_reply')
                     ->where('created_at', '>=', now()->startOfMonth())
                     ->count();
+
+                $owner = User::where('business_id', $b->id)
+                    ->where('role', 'tenant_admin')
+                    ->orderBy('id')
+                    ->first(['id', 'name', 'email']);
 
                 return [
                     'id' => $b->id,
@@ -52,6 +62,9 @@ class SuperAdminController extends Controller
                     'plan_name' => $b->activeSubscription?->plan?->name ?? 'None',
                     'monthly_limit' => $b->activeSubscription?->plan?->monthly_message_limit ?? 0,
                     'monthly_used' => $monthlyUsed,
+                    'owner_id' => $owner?->id,
+                    'owner_name' => $owner?->name ?? '',
+                    'owner_email' => $owner?->email ?? '',
                     'users_count' => $b->users_count,
                     'leads_count' => $b->leads_count,
                     'conversations_count' => $b->conversations_count,
@@ -122,16 +135,36 @@ class SuperAdminController extends Controller
     public function updateTenant(Request $request, int $id): RedirectResponse
     {
         $business = Business::findOrFail($id);
+        $owner = User::where('business_id', $business->id)
+            ->where('role', 'tenant_admin')
+            ->orderBy('id')
+            ->first();
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:150'],
             'is_active' => ['required', 'boolean'],
             'plan_id' => ['nullable', 'exists:plans,id'],
+            'owner_name' => ['nullable', 'string', 'max:150'],
+            'owner_email' => ['nullable', 'email', 'unique:users,email,' . ($owner?->id ?? 'NULL')],
+            'owner_password' => ['nullable', 'string', 'min:6'],
         ]);
 
         $business->update([
             'name' => $data['name'],
             'is_active' => $data['is_active'],
         ]);
+
+        if ($owner) {
+            $ownerUpdates = array_filter([
+                'name' => ! empty($data['owner_name']) ? $data['owner_name'] : null,
+                'email' => ! empty($data['owner_email']) ? $data['owner_email'] : null,
+                'password' => ! empty($data['owner_password']) ? Hash::make($data['owner_password']) : null,
+            ], fn ($v) => $v !== null);
+
+            if (! empty($ownerUpdates)) {
+                $owner->update($ownerUpdates);
+            }
+        }
 
         if (! empty($data['plan_id']) && $business->activeSubscription?->plan_id !== (int) $data['plan_id']) {
             Subscription::withoutGlobalScope('business')
