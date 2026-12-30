@@ -7,6 +7,7 @@ use App\Contracts\VectorStoreInterface;
 use App\Http\Controllers\Controller;
 use App\Jobs\IndexKnowledgeSourceJob;
 use App\Models\KnowledgeSource;
+use App\Services\Ai\AiChatService;
 use App\Services\Billing\QuotaService;
 use App\Services\KnowledgeBase\KnowledgeBaseService;
 use App\Services\SettingsService;
@@ -106,6 +107,7 @@ class KnowledgeBaseController extends Controller
         KnowledgeBaseService $kbService,
         SettingsService $settingsService,
         AiProviderInterface $ai,
+        AiChatService $aiChatService,
     ): JsonResponse {
         $data = $request->validate([
             'question' => ['required', 'string', 'max:1000'],
@@ -117,6 +119,7 @@ class KnowledgeBaseController extends Controller
 
         $contextBlock = collect($chunks)->pluck('chunk_text')->implode("\n---\n");
         $prompt = ($settings->system_prompt ?: "You are a helpful assistant for {$business->name}.")
+            . "\n\n" . $aiChatService->languageInstructionFor($data['question'])
             . ($contextBlock !== '' ? "\n\nBusiness Knowledge Base:\n{$contextBlock}" : '');
 
         $response = $ai->chatWithTools(

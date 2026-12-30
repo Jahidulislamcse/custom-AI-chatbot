@@ -165,4 +165,18 @@ class Phase4AiEngineTest extends TestCase
         $this->assertFalse($res3['blocked_by_quota']);
         $this->assertSame('Custom fallback: agent coming soon.', $res3['reply']);
     }
+
+    public function test_language_instruction_enforces_bangla_for_banglish_and_bangla_and_english_for_english(): void
+    {
+        $aiService = app(AiChatService::class);
+
+        $this->assertTrue($aiService->looksLikeBanglish('Delivery charge koto taka?'));
+        $this->assertStringContainsString('Detected user language: Banglish', $aiService->languageInstructionFor('Delivery charge koto taka?'));
+        $this->assertStringContainsString('reply strictly in Bangla script', $aiService->languageInstructionFor('Apnader office kothay?'));
+
+        $this->assertStringContainsString('Detected user language: Bangla', $aiService->languageInstructionFor('ডেলিভারি চার্জ কত?'));
+
+        $this->assertFalse($aiService->looksLikeBanglish('What is your delivery fee?'));
+        $this->assertStringContainsString('Detected user language: English', $aiService->languageInstructionFor('What is your delivery fee?'));
+    }
 }

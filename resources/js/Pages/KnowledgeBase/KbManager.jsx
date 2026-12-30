@@ -96,14 +96,33 @@ export default function KbManager({ sources = [], canAdd = true }) {
                             </div>
 
                             {sourceType === 'faq' && (
-                                <div className="grid sm:grid-cols-2 gap-4">
-                                    <div>
-                                        <label className="block text-sm font-bold text-slate-700 mb-1">Question</label>
-                                        <textarea rows={3} value={data.question} onChange={(e) => setData('question', e.target.value)} className="input-3d" required />
+                                <div className="space-y-3">
+                                    <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-sky-50 border border-sky-200 text-xs text-sky-900">
+                                        <span>Tip: Train in English, বাংলা, or <strong>Banglish</strong> (e.g. <em>&ldquo;delivery charge koto?&rdquo;</em>). Banglish/Bangla questions auto-reply in <strong>বাংলা</strong>; English replies in <strong>English</strong>.</span>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setData((prev) => ({
+                                                    ...prev,
+                                                    title: prev.title || 'Delivery Charge (Banglish + Bangla)',
+                                                    question: 'Delivery charge koto? / ডেলিভারি চার্জ কত? / What is the delivery fee?',
+                                                    answer: 'ঢাকার ভেতরে ডেলিভারি চার্জ ৬০ টাকা (২৪–৪৮ ঘণ্টা) এবং ঢাকার বাইরে ১২০ টাকা। Inside Dhaka delivery is 60 BDT and outside Dhaka is 120 BDT.',
+                                                }));
+                                            }}
+                                            className="px-2.5 py-1 rounded-lg bg-sky-600 text-white font-bold hover:bg-sky-700 shrink-0"
+                                        >
+                                            Fill Banglish Sample
+                                        </button>
                                     </div>
-                                    <div>
-                                        <label className="block text-sm font-bold text-slate-700 mb-1">Answer</label>
-                                        <textarea rows={3} value={data.answer} onChange={(e) => setData('answer', e.target.value)} className="input-3d" required />
+                                    <div className="grid sm:grid-cols-2 gap-4">
+                                        <div>
+                                            <label className="block text-sm font-bold text-slate-700 mb-1">Question (English / বাংলা / Banglish)</label>
+                                            <textarea rows={3} value={data.question} onChange={(e) => setData('question', e.target.value)} placeholder="e.g., Delivery charge koto? / ডেলিভারি চার্জ কত?" className="input-3d" required />
+                                        </div>
+                                        <div>
+                                            <label className="block text-sm font-bold text-slate-700 mb-1">Answer</label>
+                                            <textarea rows={3} value={data.answer} onChange={(e) => setData('answer', e.target.value)} placeholder="e.g., ঢাকার ভেতরে ডেলিভারি চার্জ ৬০ টাকা..." className="input-3d" required />
+                                        </div>
                                     </div>
                                 </div>
                             )}
@@ -190,7 +209,7 @@ export default function KbManager({ sources = [], canAdd = true }) {
                                 type="text"
                                 value={testQuestion}
                                 onChange={(e) => setTestQuestion(e.target.value)}
-                                placeholder="Ask a customer question..."
+                                placeholder="Ask in English, বাংলা, or Banglish (e.g. delivery charge koto?)..."
                                 className="input-3d"
                             />
                             <button type="submit" disabled={testing} className="btn-3d w-full py-2.5 text-sm">

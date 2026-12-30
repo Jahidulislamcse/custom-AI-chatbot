@@ -50,9 +50,12 @@ class AiChatService
         $chunks = $this->kbService->retrieveContext($business, $userMessage, 4);
         $contextBlock = collect($chunks)->pluck('chunk_text')->implode("\n---\n");
 
+        $languageRule = $this->languageInstructionFor($userMessage);
+
         $systemPrompt = trim(
             ($settings->system_prompt ?: "You are a helpful AI assistant for {$business->name}.")
             . "\n\nRules: Answer strictly from the provided Business Knowledge Base. Do not invent prices or policies."
+            . "\n{$languageRule}"
             . ($settings->lead_collection_enabled
                 ? "\nWhen the user shows interest or asks for a quote/callback, naturally collect their Name, Phone, Email, and Inquiry, and call the save_lead tool."
                 : '')
@@ -130,6 +133,34 @@ class AiChatService
             'handover' => $handoverTriggered,
             'blocked_by_quota' => false,
         ];
+    }
+
+    /**
+     * Enforce reply language: Bangla -> Bangla, Banglish -> Bangla, English -> English.
+     */
+    public function languageInstructionFor(string $text): string
+    {
+        $baseRule = 'Language Rule: If the user writes in Bangla (বাংলা) OR Banglish (Bengali written in English/Latin letters, e.g. "koto taka", "delivery charge koto", "office kothay"), ALWAYS reply in natural, polite Bangla (বাংলা). If the user writes in English, reply in English.';
+
+        if (preg_match('/\p{Bengali}/u', $text)) {
+            return $baseRule . ' Detected user language: Bangla (বাংলা) — reply strictly in Bangla (বাংলা).';
+        }
+
+        if ($this->looksLikeBanglish($text)) {
+            return $baseRule . ' Detected user language: Banglish — understand the Banglish meaning and reply strictly in Bangla script (বাংলা), NOT Banglish and NOT English.';
+        }
+
+        return $baseRule . ' Detected user language: English — reply strictly in English.';
+    }
+
+    public function looksLikeBanglish(string $text): bool
+    {
+        $lower = mb_strtolower($text);
+
+        return (bool) preg_match(
+            '/\b(koto|kemon|achen|ache|acche|ase|lagbe|chai|kobe|kothay|kothai|taka|dam|daam|korbo|korte|korben|bolen|bolun|bhai|vai|apu|ami|apni|apnar|amar|tumi|tomar|ki|keno|kivabe|kibhabe|hobe|hoy|nai|parbo|parben|den|din|nibo|niben|shomoy|somoy|thakbe|naki|kinto|kintu|ekta|ektu|valo|bhalo|khub|jodi|tahole|tarpor|dhonnobad|assalamu|walaikum|salam|pathaben|lagbo|kinbo|kinte|dorkar|janaben|janan)\b/u',
+            $lower
+        );
     }
 
     /**
