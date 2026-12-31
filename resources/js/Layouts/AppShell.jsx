@@ -40,7 +40,7 @@ export default function AppShell({ title, subtitle, fullWidth = false, children 
         { name: 'Overview', routeName: 'dashboard', icon: ICONS.overview, active: route().current('dashboard') },
         { name: 'Live Inbox', routeName: 'inbox.index', icon: ICONS.inbox, active: route().current('inbox.*') },
         { name: 'Lead CRM', routeName: 'leads.index', icon: ICONS.leads, active: route().current('leads.*') },
-        { name: 'Knowledge Base', routeName: 'kb.index', icon: ICONS.kb, active: route().current('kb.*') },
+        { name: 'Training Center', routeName: 'kb.index', icon: ICONS.kb, active: route().current('kb.*') },
         { name: 'Channels & Widget', routeName: 'channels.index', icon: ICONS.channels, active: route().current('channels.*') },
         { name: 'Analytics & Logs', routeName: 'analytics.index', icon: ICONS.analytics, active: route().current('analytics.*') },
     ];
