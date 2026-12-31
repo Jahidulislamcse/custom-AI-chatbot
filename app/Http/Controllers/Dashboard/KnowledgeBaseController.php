@@ -55,9 +55,7 @@ class KnowledgeBaseController extends Controller
             'content' => ['nullable', 'string', 'max:100000'],
             'question' => ['nullable', 'string', 'max:1000'],
             'answer' => ['nullable', 'string', 'max:10000'],
-            'faqs' => ['nullable', 'array', 'min:1'],
-            'faqs.*.question' => ['required_with:faqs', 'string', 'max:1000'],
-            'faqs.*.answer' => ['required_with:faqs', 'string', 'max:10000'],
+            'faqs' => ['nullable', 'array'],
             'tenant_brand_id' => ['nullable', 'integer'],
             'target_connection_ids' => ['nullable', 'array'],
             'target_connection_ids.*' => ['integer'],
@@ -94,7 +92,12 @@ class KnowledgeBaseController extends Controller
 
         if ($data['type'] === 'faq') {
             if (! empty($data['faqs'])) {
-                $content = collect($data['faqs'])
+                $faqData = $request->validate([
+                    'faqs' => ['required', 'array', 'min:1'],
+                    'faqs.*.question' => ['required', 'string', 'max:1000'],
+                    'faqs.*.answer' => ['required', 'string', 'max:10000'],
+                ]);
+                $content = collect($faqData['faqs'])
                     ->map(fn ($item) => 'Q: ' . trim($item['question']) . "\nA: " . trim($item['answer']))
                     ->implode("\n\n");
             } else {

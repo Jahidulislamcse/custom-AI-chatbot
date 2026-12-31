@@ -15,7 +15,7 @@ export default function KbManager({ sources = [], brands = [], selectedBrandId =
     const [testResult, setTestResult] = useState(null);
     const [testing, setTesting] = useState(false);
 
-    const { data, setData, post, processing, reset, errors } = useForm({
+    const { data, setData, post, processing, reset, errors, transform } = useForm({
         type: 'faq',
         title: '',
         faqs: [{ question: '', answer: '' }],
@@ -23,6 +23,21 @@ export default function KbManager({ sources = [], brands = [], selectedBrandId =
         file: null,
         tenant_brand_id: selectedBrandId ? String(selectedBrandId) : '',
     });
+
+    const submitSource = (e) => {
+        e.preventDefault();
+        transform((form) => ({
+            ...form,
+            faqs: form.type === 'faq' ? form.faqs : undefined,
+        }));
+        post(route('kb.store'), {
+            forceFormData: true,
+            onSuccess: () => {
+                reset('title', 'content', 'file');
+                setData('faqs', [{ question: '', answer: '' }]);
+            },
+        });
+    };
 
     const connectionLabel = (c) => `[${c.channel.toUpperCase()}] ${c.account_name || c.external_account_id}`;
 
@@ -42,17 +57,6 @@ export default function KbManager({ sources = [], brands = [], selectedBrandId =
 
     const updateFaqRow = (idx, field, val) => {
         setData('faqs', data.faqs.map((item, i) => (i === idx ? { ...item, [field]: val } : item)));
-    };
-
-    const submitSource = (e) => {
-        e.preventDefault();
-        post(route('kb.store'), {
-            forceFormData: true,
-            onSuccess: () => {
-                reset('title', 'content', 'file');
-                setData('faqs', [{ question: '', answer: '' }]);
-            },
-        });
     };
 
     const runPlayground = async (e) => {
